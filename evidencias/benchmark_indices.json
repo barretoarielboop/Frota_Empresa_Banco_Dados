@@ -1,0 +1,305 @@
+{
+  "postgres": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "rodadas": 15,
+  "aquecimento": 3,
+  "parametros": {
+    "veiculo_multa": 55,
+    "instante_multa": "2026-11-12T08:29:12-03:00",
+    "veiculo_top": 32
+  },
+  "consultas": [
+    {
+      "mediana_ms": 16.8,
+      "min_ms": 11.046,
+      "max_ms": 17.207,
+      "buffers": 1472,
+      "linhas": 1,
+      "nos": [
+        "Seq Scan"
+      ],
+      "plano": "Seq Scan on viagem (actual rows=1 loops=1)\n  Filter: ((periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone) AND (veiculo_id = 55))\n  Rows Removed by Filter: 98426\n  Buffers: shared hit=1472\nPlanning Time: 0.036 ms\nExecution Time: 11.034 ms",
+      "exp": "E1",
+      "experimento": "Identificar condutor de UMA multa (veículo + instante)",
+      "cenario": "Sem índice",
+      "sql": "SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz"
+    },
+    {
+      "mediana_ms": 0.866,
+      "min_ms": 0.806,
+      "max_ms": 0.97,
+      "buffers": 1140,
+      "linhas": 1,
+      "nos": [
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan [idx_viagem_veiculo_saida]"
+      ],
+      "plano": "Bitmap Heap Scan on viagem (actual rows=1 loops=1)\n  Recheck Cond: (veiculo_id = 55)\n  Filter: (periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone)\n  Rows Removed by Filter: 1609\n  Heap Blocks: exact=1131\n  Buffers: shared hit=1140\n  ->  Bitmap Index Scan on idx_viagem_veiculo_saida (actual rows=1610 loops=1)\n        Index Cond: (veiculo_id = 55)\n        Buffers: shared hit=9\nPlanning Time: 0.038 ms\nExecution Time: 0.914 ms",
+      "exp": "E1",
+      "experimento": "Identificar condutor de UMA multa (veículo + instante)",
+      "cenario": "B-tree (veiculo_id, saida)",
+      "sql": "SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz"
+    },
+    {
+      "mediana_ms": 0.025,
+      "min_ms": 0.024,
+      "max_ms": 0.117,
+      "buffers": 6,
+      "linhas": 1,
+      "nos": [
+        "Index Scan [ex_viagem_veiculo]"
+      ],
+      "plano": "Index Scan using ex_viagem_veiculo on viagem (actual rows=1 loops=1)\n  Index Cond: ((veiculo_id = 55) AND (periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone))\n  Buffers: shared hit=6\nPlanning Time: 0.017 ms\nExecution Time: 0.025 ms",
+      "exp": "E1",
+      "experimento": "Identificar condutor de UMA multa (veículo + instante)",
+      "cenario": "GiST da restrição EXCLUDE",
+      "sql": "SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz"
+    },
+    {
+      "mediana_ms": 76.541,
+      "min_ms": 69.629,
+      "max_ms": 94.478,
+      "buffers": 1607,
+      "linhas": 746,
+      "nos": [
+        "Gather",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "plano": "Gather (actual rows=746 loops=1)\n  Workers Planned: 1\n  Workers Launched: 1\n  Buffers: shared hit=1607\n  ->  Hash Join (actual rows=373 loops=2)\n        Hash Cond: (v.veiculo_id = m.veiculo_id)\n        Join Filter: (v.periodo @> m.data_hora_infracao)\n        Rows Removed by Join Filter: 649866\n        Buffers: shared hit=1607\n        ->  Parallel Seq Scan on viagem v (actual rows=49214 loops=2)\n              Buffers: shared hit=1472\n        ->  Hash (actual rows=787 loops=2)\n              Buckets: 1024  Batches: 1  Memory Usage: 45kB\n              Buffers: shared hit=32\n              ->  Seq Scan on multa m (actual rows=787 loops=2)\n                    Buffers: shared hit=32\nPlanning Time: 0.166 ms\nExecution Time: 70.873 ms",
+      "exp": "E2",
+      "experimento": "Identificar condutor de TODAS as multas (junção)",
+      "cenario": "Sem índice",
+      "sql": "SELECT m.multa_id, v.motorista_id FROM multa m JOIN viagem v ON v.veiculo_id = m.veiculo_id AND v.periodo @> m.data_hora_infracao"
+    },
+    {
+      "mediana_ms": 70.79,
+      "min_ms": 68.811,
+      "max_ms": 97.142,
+      "buffers": 1607,
+      "linhas": 746,
+      "nos": [
+        "Gather",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "plano": "Gather (actual rows=746 loops=1)\n  Workers Planned: 1\n  Workers Launched: 1\n  Buffers: shared hit=1607\n  ->  Hash Join (actual rows=373 loops=2)\n        Hash Cond: (v.veiculo_id = m.veiculo_id)\n        Join Filter: (v.periodo @> m.data_hora_infracao)\n        Rows Removed by Join Filter: 649866\n        Buffers: shared hit=1607\n        ->  Parallel Seq Scan on viagem v (actual rows=49214 loops=2)\n              Buffers: shared hit=1472\n        ->  Hash (actual rows=787 loops=2)\n              Buckets: 1024  Batches: 1  Memory Usage: 45kB\n              Buffers: shared hit=32\n              ->  Seq Scan on multa m (actual rows=787 loops=2)\n                    Buffers: shared hit=32\nPlanning Time: 0.164 ms\nExecution Time: 68.653 ms",
+      "exp": "E2",
+      "experimento": "Identificar condutor de TODAS as multas (junção)",
+      "cenario": "B-tree (veiculo_id, saida)",
+      "sql": "SELECT m.multa_id, v.motorista_id FROM multa m JOIN viagem v ON v.veiculo_id = m.veiculo_id AND v.periodo @> m.data_hora_infracao"
+    },
+    {
+      "mediana_ms": 11.474,
+      "min_ms": 10.983,
+      "max_ms": 16.317,
+      "buffers": 3536,
+      "linhas": 746,
+      "nos": [
+        "Nested Loop",
+        "Seq Scan",
+        "Index Scan [ex_viagem_veiculo]"
+      ],
+      "plano": "Nested Loop (actual rows=746 loops=1)\n  Buffers: shared hit=3536\n  ->  Seq Scan on multa m (actual rows=787 loops=1)\n        Buffers: shared hit=16\n  ->  Index Scan using ex_viagem_veiculo on viagem v (actual rows=1 loops=787)\n        Index Cond: ((veiculo_id = m.veiculo_id) AND (periodo @> m.data_hora_infracao))\n        Buffers: shared hit=3520\nPlanning Time: 0.097 ms\nExecution Time: 10.720 ms",
+      "exp": "E2",
+      "experimento": "Identificar condutor de TODAS as multas (junção)",
+      "cenario": "GiST da restrição EXCLUDE",
+      "sql": "SELECT m.multa_id, v.motorista_id FROM multa m JOIN viagem v ON v.veiculo_id = m.veiculo_id AND v.periodo @> m.data_hora_infracao"
+    },
+    {
+      "mediana_ms": 3.859,
+      "min_ms": 3.697,
+      "max_ms": 4.527,
+      "buffers": 1472,
+      "linhas": 1,
+      "nos": [
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "plano": "Aggregate (actual rows=1 loops=1)\n  Buffers: shared hit=1472\n  ->  Seq Scan on viagem (actual rows=58 loops=1)\n        Filter: ((saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone) AND (veiculo_id = 32))\n        Rows Removed by Filter: 98369\n        Buffers: shared hit=1472\nPlanning Time: 0.043 ms\nExecution Time: 3.831 ms",
+      "exp": "E3",
+      "experimento": "Km rodados por um veículo em outubro/2026",
+      "cenario": "Sem índice",
+      "sql": "SELECT sum(km_chegada - km_saida) FROM viagem WHERE veiculo_id = 32 AND saida >= '2026-10-01' AND saida < '2026-11-01'"
+    },
+    {
+      "mediana_ms": 0.027,
+      "min_ms": 0.025,
+      "max_ms": 0.043,
+      "buffers": 34,
+      "linhas": 1,
+      "nos": [
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan [idx_viagem_veiculo_saida]"
+      ],
+      "plano": "Aggregate (actual rows=1 loops=1)\n  Buffers: shared hit=34\n  ->  Bitmap Heap Scan on viagem (actual rows=58 loops=1)\n        Recheck Cond: ((veiculo_id = 32) AND (saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone))\n        Heap Blocks: exact=31\n        Buffers: shared hit=34\n        ->  Bitmap Index Scan on idx_viagem_veiculo_saida (actual rows=58 loops=1)\n              Index Cond: ((veiculo_id = 32) AND (saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone))\n              Buffers: shared hit=3\nPlanning Time: 0.021 ms\nExecution Time: 0.024 ms",
+      "exp": "E3",
+      "experimento": "Km rodados por um veículo em outubro/2026",
+      "cenario": "B-tree (veiculo_id, saida)",
+      "sql": "SELECT sum(km_chegada - km_saida) FROM viagem WHERE veiculo_id = 32 AND saida >= '2026-10-01' AND saida < '2026-11-01'"
+    },
+    {
+      "mediana_ms": 0.648,
+      "min_ms": 0.599,
+      "max_ms": 1.316,
+      "buffers": 233,
+      "linhas": 1,
+      "nos": [
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "plano": "Aggregate (actual rows=1 loops=1)\n  Buffers: shared hit=233\n  ->  Seq Scan on abastecimento (actual rows=25 loops=1)\n        Filter: ((veiculo_id = 32) AND (data_hora >= ('2026-11-16 00:00:00-03'::timestamp with time zone - '90 days'::interval)))\n        Rows Removed by Filter: 17914\n        Buffers: shared hit=233\nPlanning Time: 0.036 ms\nExecution Time: 0.599 ms",
+      "exp": "E4",
+      "experimento": "Litros abastecidos por um veículo nos últimos 90 dias",
+      "cenario": "Sem índice",
+      "sql": "SELECT sum(litros), count(*) FROM abastecimento WHERE veiculo_id = 32 AND data_hora >= TIMESTAMPTZ '2026-11-16' - INTERVAL '90 days'"
+    },
+    {
+      "mediana_ms": 0.02,
+      "min_ms": 0.019,
+      "max_ms": 0.043,
+      "buffers": 21,
+      "linhas": 1,
+      "nos": [
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan [idx_abast_veiculo_data]"
+      ],
+      "plano": "Aggregate (actual rows=1 loops=1)\n  Buffers: shared hit=21\n  ->  Bitmap Heap Scan on abastecimento (actual rows=25 loops=1)\n        Recheck Cond: ((veiculo_id = 32) AND (data_hora >= ('2026-11-16 00:00:00-03'::timestamp with time zone - '90 days'::interval)))\n        Heap Blocks: exact=19\n        Buffers: shared hit=21\n        ->  Bitmap Index Scan on idx_abast_veiculo_data (actual rows=25 loops=1)\n              Index Cond: ((veiculo_id = 32) AND (data_hora >= ('2026-11-16 00:00:00-03'::timestamp with time zone - '90 days'::interval)))\n              Buffers: shared hit=2\nPlanning Time: 0.019 ms\nExecution Time: 0.018 ms",
+      "exp": "E4",
+      "experimento": "Litros abastecidos por um veículo nos últimos 90 dias",
+      "cenario": "B-tree (veiculo_id, data_hora)",
+      "sql": "SELECT sum(litros), count(*) FROM abastecimento WHERE veiculo_id = 32 AND data_hora >= TIMESTAMPTZ '2026-11-16' - INTERVAL '90 days'"
+    },
+    {
+      "mediana_ms": 0.061,
+      "min_ms": 0.059,
+      "max_ms": 0.08,
+      "buffers": 16,
+      "linhas": 7,
+      "nos": [
+        "Seq Scan"
+      ],
+      "plano": "Seq Scan on multa (actual rows=7 loops=1)\n  Filter: ((prazo_indicacao <= '2026-11-26'::date) AND (situacao = 'aberta'::situacao_multa))\n  Rows Removed by Filter: 780\n  Buffers: shared hit=16\nPlanning Time: 0.011 ms\nExecution Time: 0.059 ms",
+      "exp": "E5",
+      "experimento": "Multas abertas com prazo vencendo em 10 dias",
+      "cenario": "Sem índice",
+      "sql": "SELECT auto_infracao, prazo_indicacao FROM multa WHERE situacao = 'aberta' AND prazo_indicacao <= DATE '2026-11-16' + 10"
+    },
+    {
+      "mediana_ms": 0.005,
+      "min_ms": 0.005,
+      "max_ms": 0.005,
+      "buffers": 2,
+      "linhas": 7,
+      "nos": [
+        "Index Scan [idx_multa_aberta_prazo]"
+      ],
+      "plano": "Index Scan using idx_multa_aberta_prazo on multa (actual rows=7 loops=1)\n  Index Cond: (prazo_indicacao <= '2026-11-26'::date)\n  Buffers: shared hit=2\nPlanning Time: 0.018 ms\nExecution Time: 0.005 ms",
+      "exp": "E5",
+      "experimento": "Multas abertas com prazo vencendo em 10 dias",
+      "cenario": "Índice parcial (situacao = 'aberta')",
+      "sql": "SELECT auto_infracao, prazo_indicacao FROM multa WHERE situacao = 'aberta' AND prazo_indicacao <= DATE '2026-11-16' + 10"
+    }
+  ],
+  "escrita": [
+    {
+      "cenario": "Sem índice",
+      "mediana_ms": 4.766
+    },
+    {
+      "cenario": "Com B-tree (veiculo_id, data_hora)",
+      "mediana_ms": 14.07
+    }
+  ],
+  "tamanhos_indices": [
+    {
+      "indice": "ex_viagem_veiculo",
+      "bytes": 8544256
+    },
+    {
+      "indice": "ex_viagem_motorista",
+      "bytes": 8454144
+    },
+    {
+      "indice": "idx_viagem_veiculo_saida",
+      "bytes": 3653632
+    },
+    {
+      "indice": "viagem_pkey",
+      "bytes": 2220032
+    },
+    {
+      "indice": "idx_abast_veiculo_data",
+      "bytes": 802816
+    },
+    {
+      "indice": "abastecimento_pkey",
+      "bytes": 417792
+    },
+    {
+      "indice": "idx_abast_motorista",
+      "bytes": 172032
+    },
+    {
+      "indice": "idx_multa_motorista",
+      "bytes": 57344
+    },
+    {
+      "indice": "idx_manut_veiculo",
+      "bytes": 40960
+    },
+    {
+      "indice": "manutencao_pkey",
+      "bytes": 40960
+    },
+    {
+      "indice": "ex_manut_veiculo",
+      "bytes": 40960
+    },
+    {
+      "indice": "multa_pkey",
+      "bytes": 40960
+    },
+    {
+      "indice": "uq_multa_auto",
+      "bytes": 40960
+    },
+    {
+      "indice": "idx_multa_aberta_prazo",
+      "bytes": 16384
+    },
+    {
+      "indice": "motorista_pkey",
+      "bytes": 16384
+    },
+    {
+      "indice": "uq_veiculo_renavam",
+      "bytes": 16384
+    },
+    {
+      "indice": "uq_veiculo_placa",
+      "bytes": 16384
+    },
+    {
+      "indice": "idx_multa_veiculo",
+      "bytes": 16384
+    },
+    {
+      "indice": "uq_motorista_cnh",
+      "bytes": 16384
+    },
+    {
+      "indice": "veiculo_pkey",
+      "bytes": 16384
+    },
+    {
+      "indice": "uq_motorista_cpf",
+      "bytes": 16384
+    }
+  ]
+}

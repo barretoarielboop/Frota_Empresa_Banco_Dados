@@ -1,0 +1,15 @@
+-- E3: Km rodados por um veículo em outubro/2026
+-- Cenário: B-tree (veiculo_id, saida)
+SELECT sum(km_chegada - km_saida) FROM viagem WHERE veiculo_id = 32 AND saida >= '2026-10-01' AND saida < '2026-11-01';
+
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=34
+  ->  Bitmap Heap Scan on viagem (actual rows=58 loops=1)
+        Recheck Cond: ((veiculo_id = 32) AND (saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone))
+        Heap Blocks: exact=31
+        Buffers: shared hit=34
+        ->  Bitmap Index Scan on idx_viagem_veiculo_saida (actual rows=58 loops=1)
+              Index Cond: ((veiculo_id = 32) AND (saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone))
+              Buffers: shared hit=3
+Planning Time: 0.021 ms
+Execution Time: 0.024 ms

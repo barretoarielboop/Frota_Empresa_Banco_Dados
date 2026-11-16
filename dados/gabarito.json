@@ -1,0 +1,20 @@
+{
+  "veiculos": 60,
+  "motoristas": 90,
+  "viagens": 98427,
+  "abastecimentos": 17939,
+  "multas": 787,
+  "manutencoes": 859,
+  "multas_fora_de_viagem": 41,
+  "placas_consumo_suspeito": [
+    "QME7E35",
+    "QMO8K83",
+    "TJZ4N44"
+  ],
+  "placas_sem_revisao": [
+    "QKV4P75",
+    "RIW4Z23",
+    "SGQ3A96",
+    "TJN8F61"
+  ]
+}

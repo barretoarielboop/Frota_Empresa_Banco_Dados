@@ -1,0 +1,35 @@
+E1 | Sem índice                             | mediana    16.800 ms | buffers   1472 | Seq Scan
+E1 | B-tree (veiculo_id, saida)             | mediana     0.866 ms | buffers   1140 | Bitmap Heap Scan > Bitmap Index Scan [idx_viagem_veiculo_saida]
+E1 | GiST da restrição EXCLUDE              | mediana     0.025 ms | buffers      6 | Index Scan [ex_viagem_veiculo]
+E2 | Sem índice                             | mediana    76.541 ms | buffers   1607 | Gather > Hash Join > Seq Scan > Hash > Seq Scan
+E2 | B-tree (veiculo_id, saida)             | mediana    70.790 ms | buffers   1607 | Gather > Hash Join > Seq Scan > Hash > Seq Scan
+E2 | GiST da restrição EXCLUDE              | mediana    11.474 ms | buffers   3536 | Nested Loop > Seq Scan > Index Scan [ex_viagem_veiculo]
+E3 | Sem índice                             | mediana     3.859 ms | buffers   1472 | Aggregate > Seq Scan
+E3 | B-tree (veiculo_id, saida)             | mediana     0.027 ms | buffers     34 | Aggregate > Bitmap Heap Scan > Bitmap Index Scan [idx_viagem_veiculo_saida]
+E4 | Sem índice                             | mediana     0.648 ms | buffers    233 | Aggregate > Seq Scan
+E4 | B-tree (veiculo_id, data_hora)         | mediana     0.020 ms | buffers     21 | Aggregate > Bitmap Heap Scan > Bitmap Index Scan [idx_abast_veiculo_data]
+E5 | Sem índice                             | mediana     0.061 ms | buffers     16 | Seq Scan
+E5 | Índice parcial (situacao = 'aberta')   | mediana     0.005 ms | buffers      2 | Index Scan [idx_multa_aberta_prazo]
+ESCRITA | Sem índice                             | mediana     4.766 ms
+ESCRITA | Com B-tree (veiculo_id, data_hora)     | mediana    14.070 ms
+ex_viagem_veiculo                      8344 kB
+ex_viagem_motorista                    8256 kB
+idx_viagem_veiculo_saida               3568 kB
+viagem_pkey                            2168 kB
+idx_abast_veiculo_data                  784 kB
+abastecimento_pkey                      408 kB
+idx_abast_motorista                     168 kB
+idx_multa_motorista                      56 kB
+idx_manut_veiculo                        40 kB
+manutencao_pkey                          40 kB
+ex_manut_veiculo                         40 kB
+multa_pkey                               40 kB
+uq_multa_auto                            40 kB
+idx_multa_aberta_prazo                   16 kB
+motorista_pkey                           16 kB
+uq_veiculo_renavam                       16 kB
+uq_veiculo_placa                         16 kB
+idx_multa_veiculo                        16 kB
+uq_motorista_cnh                         16 kB
+veiculo_pkey                             16 kB
+uq_motorista_cpf                         16 kB

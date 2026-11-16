@@ -1,0 +1,12 @@
+-- E3: Km rodados por um veículo em outubro/2026
+-- Cenário: Sem índice
+SELECT sum(km_chegada - km_saida) FROM viagem WHERE veiculo_id = 32 AND saida >= '2026-10-01' AND saida < '2026-11-01';
+
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=1472
+  ->  Seq Scan on viagem (actual rows=58 loops=1)
+        Filter: ((saida >= '2026-10-01 00:00:00-03'::timestamp with time zone) AND (saida < '2026-11-01 00:00:00-03'::timestamp with time zone) AND (veiculo_id = 32))
+        Rows Removed by Filter: 98369
+        Buffers: shared hit=1472
+Planning Time: 0.043 ms
+Execution Time: 3.831 ms

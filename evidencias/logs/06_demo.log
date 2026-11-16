@@ -1,0 +1,43 @@
+SET
+BEGIN;
+BEGIN
+INSERT INTO veiculo (placa,renavam,marca,modelo,ano_fabricacao,combustivel,capacidade_tanque,categoria_exigida,data_aquisicao)
+VALUES ('TST1A00','90000000001','Fiat','Strada',2022,'flex',50,'B','2024-01-10'),
+       ('TST2B00','90000000002','Mercedes-Benz','Accelo 1017',2022,'diesel',150,'C','2024-01-10');
+INSERT 0 2
+INSERT INTO motorista (nome,cpf,cnh_numero,cnh_categoria,cnh_validade,data_admissao)
+VALUES ('Ana Teste','94580730224','80000000001','B','2029-05-01','2024-01-01'),
+       ('Beto Teste','03642621252','80000000003','C','2029-05-01','2024-01-01');
+INSERT 0 2
+INSERT INTO viagem (veiculo_id,motorista_id,saida,chegada,km_saida,km_chegada,origem,destino)
+SELECT v.veiculo_id, m.motorista_id, '2026-11-10 08:00-03','2026-11-10 12:00-03',1000,1100,'Aracaju','Lagarto'
+  FROM veiculo v, motorista m WHERE v.placa='TST1A00' AND m.nome='Ana Teste';
+INSERT 0 1
+INSERT INTO viagem (veiculo_id,motorista_id,saida,chegada,km_saida,km_chegada,origem,destino)
+SELECT v.veiculo_id, m.motorista_id, '2026-11-10 10:00-03','2026-11-10 14:00-03',1100,1180,'Aracaju','Itabaiana'
+  FROM veiculo v, motorista m WHERE v.placa='TST1A00' AND m.nome='Beto Teste';
+psql:testes/06_demo_restricoes.sql:21: ERROR:  conflicting key value violates exclusion constraint "ex_viagem_veiculo"
+DETAIL:  Key (veiculo_id, periodo)=(68, ["2026-11-10 10:00:00-03","2026-11-10 14:00:00-03")) conflicts with existing key (veiculo_id, periodo)=(68, ["2026-11-10 08:00:00-03","2026-11-10 12:00:00-03")).
+INSERT INTO viagem (veiculo_id,motorista_id,saida,chegada,km_saida,km_chegada,origem,destino)
+SELECT v.veiculo_id, m.motorista_id, '2026-11-12 08:00-03','2026-11-12 10:00-03',0,80,'Aracaju','Estância'
+  FROM veiculo v, motorista m WHERE v.placa='TST2B00' AND m.nome='Ana Teste';
+psql:testes/06_demo_restricoes.sql:26: ERROR:  CNH categoria B não habilita para veículo TST2B00 (exige C)
+CONTEXT:  PL/pgSQL function fn_viagem_valida() line 23 at RAISE
+INSERT INTO abastecimento (veiculo_id,motorista_id,data_hora,combustivel,litros,preco_litro,km_odometro,posto)
+SELECT v.veiculo_id, m.motorista_id, '2026-11-10 12:10-03','gasolina',60,5.899,1100,'Posto Atalaia'
+  FROM veiculo v, motorista m WHERE v.placa='TST1A00' AND m.nome='Ana Teste';
+psql:testes/06_demo_restricoes.sql:31: ERROR:  Abastecimento de 60.00 L excede o tanque de 50.0 L do veículo TST1A00
+CONTEXT:  PL/pgSQL function fn_abastecimento_valida() line 10 at RAISE
+INSERT INTO multa (auto_infracao,veiculo_id,data_hora_infracao,enquadramento,descricao,gravidade,data_notificacao)
+SELECT 'SE260099999', veiculo_id, '2026-11-10 10:30-03','CTB art. 218, I',
+       'Velocidade até 20% acima','media','2026-11-13' FROM veiculo WHERE placa='TST1A00';
+INSERT 0 1
+SELECT m.auto_infracao, mo.nome AS condutor, m.condutor_auto, m.valor, m.pontos, m.prazo_indicacao
+  FROM multa m JOIN motorista mo USING (motorista_id) WHERE m.auto_infracao='SE260099999';
+ auto_infracao | condutor  | condutor_auto | valor  | pontos | prazo_indicacao 
+---------------+-----------+---------------+--------+--------+-----------------
+ SE260099999   | Ana Teste | t             | 130.16 |      4 | 2026-12-13
+(1 row)
+
+ROLLBACK;
+ROLLBACK

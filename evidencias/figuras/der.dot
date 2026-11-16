@@ -1,0 +1,95 @@
+digraph DER {
+  graph [rankdir=TB, splines=true, nodesep=0.7, ranksep=0.8, fontname="DejaVu Sans", bgcolor="white", pad=0.2];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=10];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#52514e", arrowsize=0.8];
+
+  veiculo [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#2a78d6" align="center"><font color="white"><b>VEICULO</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> veiculo_id  integer</td></tr>
+   <tr><td align="left"><b>UQ</b> placa  placa_t</td></tr>
+   <tr><td align="left"><b>UQ</b> renavam  char(11)</td></tr>
+   <tr><td align="left">marca, modelo  varchar</td></tr>
+   <tr><td align="left">ano_fabricacao  smallint</td></tr>
+   <tr><td align="left">combustivel  motorizacao_t</td></tr>
+   <tr><td align="left">capacidade_tanque  numeric(5,1)</td></tr>
+   <tr><td align="left">categoria_exigida  categoria_cnh</td></tr>
+   <tr><td align="left">intervalo_revisao_km  integer</td></tr>
+   <tr><td align="left">situacao  situacao_veiculo</td></tr>
+   <tr><td align="left">data_aquisicao  date</td></tr></table>>];
+
+  motorista [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#2a78d6" align="center"><font color="white"><b>MOTORISTA</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> motorista_id  integer</td></tr>
+   <tr><td align="left">nome  varchar(100)</td></tr>
+   <tr><td align="left"><b>UQ</b> cpf  cpf_t</td></tr>
+   <tr><td align="left"><b>UQ</b> cnh_numero  char(11)</td></tr>
+   <tr><td align="left">cnh_categoria  categoria_cnh</td></tr>
+   <tr><td align="left">cnh_validade  date</td></tr>
+   <tr><td align="left">data_admissao  date</td></tr>
+   <tr><td align="left">ativo  boolean</td></tr></table>>];
+
+  viagem [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#eb6834" align="center"><font color="white"><b>VIAGEM</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> viagem_id  bigint</td></tr>
+   <tr><td align="left"><b>FK</b> veiculo_id</td></tr>
+   <tr><td align="left"><b>FK</b> motorista_id</td></tr>
+   <tr><td align="left">saida, chegada  timestamptz</td></tr>
+   <tr><td align="left">km_saida, km_chegada  integer</td></tr>
+   <tr><td align="left">origem, destino  varchar(60)</td></tr>
+   <tr><td align="left"><i>periodo  tstzrange (gerada)</i></td></tr>
+   <tr><td align="left" bgcolor="#fdeee6">EXCLUDE (veiculo_id =, periodo &amp;&amp;)</td></tr>
+   <tr><td align="left" bgcolor="#fdeee6">EXCLUDE (motorista_id =, periodo &amp;&amp;)</td></tr></table>>];
+
+  abastecimento [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#eb6834" align="center"><font color="white"><b>ABASTECIMENTO</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> abastecimento_id  bigint</td></tr>
+   <tr><td align="left"><b>FK</b> veiculo_id</td></tr>
+   <tr><td align="left"><b>FK</b> motorista_id</td></tr>
+   <tr><td align="left">data_hora  timestamptz</td></tr>
+   <tr><td align="left">combustivel  combustivel_t</td></tr>
+   <tr><td align="left">litros  numeric(7,2)</td></tr>
+   <tr><td align="left">preco_litro  numeric(6,3)</td></tr>
+   <tr><td align="left"><i>valor_total  numeric(10,2) (gerada)</i></td></tr>
+   <tr><td align="left">km_odometro  integer</td></tr>
+   <tr><td align="left">posto  varchar(60)</td></tr></table>>];
+
+  multa [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#eb6834" align="center"><font color="white"><b>MULTA</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> multa_id  integer</td></tr>
+   <tr><td align="left"><b>UQ</b> auto_infracao  varchar(20)</td></tr>
+   <tr><td align="left"><b>FK</b> veiculo_id</td></tr>
+   <tr><td align="left"><b>FK</b> motorista_id  (anulável)</td></tr>
+   <tr><td align="left">condutor_auto  boolean</td></tr>
+   <tr><td align="left">data_hora_infracao  timestamptz</td></tr>
+   <tr><td align="left">enquadramento, descricao  varchar</td></tr>
+   <tr><td align="left">gravidade  gravidade_t;  fator  smallint</td></tr>
+   <tr><td align="left"><i>valor, pontos (geradas)</i></td></tr>
+   <tr><td align="left">data_notificacao  date</td></tr>
+   <tr><td align="left"><i>prazo_indicacao  date (gerada)</i></td></tr>
+   <tr><td align="left">situacao  situacao_multa</td></tr></table>>];
+
+  manutencao [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#52514e">
+   <tr><td bgcolor="#eb6834" align="center"><font color="white"><b>MANUTENCAO</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> manutencao_id  integer</td></tr>
+   <tr><td align="left"><b>FK</b> veiculo_id</td></tr>
+   <tr><td align="left">tipo  tipo_manutencao</td></tr>
+   <tr><td align="left">data_entrada, data_saida  date</td></tr>
+   <tr><td align="left">km_veiculo  integer</td></tr>
+   <tr><td align="left">descricao, oficina  varchar</td></tr>
+   <tr><td align="left">custo  numeric(10,2)</td></tr>
+   <tr><td align="left" bgcolor="#fdeee6">EXCLUDE (veiculo_id =, datas &amp;&amp;)</td></tr></table>>];
+
+  {rank=same; veiculo; motorista;}
+  {rank=same; manutencao; abastecimento; viagem; multa;}
+  manutencao -> abastecimento -> viagem -> multa [style=invis];
+  edge [dir=both, arrowtail=teetee, arrowhead=crow];
+  veiculo -> viagem        [label="1 : N"];
+  motorista -> viagem      [label="1 : N"];
+  veiculo -> abastecimento [label="1 : N"];
+  motorista -> abastecimento [label="1 : N"];
+  veiculo -> multa         [label="1 : N"];
+  motorista -> multa       [label="0..1 : N", arrowtail=teeodot];
+  veiculo -> manutencao    [label="1 : N"];
+  viagem -> multa [dir=forward, arrowhead=vee, style=dashed, color="#eb6834", fontcolor="#b4441a",
+                   constraint=false, minlen=1];
+}

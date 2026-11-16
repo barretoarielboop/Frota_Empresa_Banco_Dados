@@ -1,0 +1,10 @@
+-- E1: Identificar condutor de UMA multa (veículo + instante)
+-- Cenário: Sem índice
+SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz;
+
+Seq Scan on viagem (actual rows=1 loops=1)
+  Filter: ((periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone) AND (veiculo_id = 55))
+  Rows Removed by Filter: 98426
+  Buffers: shared hit=1472
+Planning Time: 0.036 ms
+Execution Time: 11.034 ms

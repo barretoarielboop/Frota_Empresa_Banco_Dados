@@ -1,0 +1,7 @@
+# CSVs são regenerados por dados/gerar_dados.py (semente fixa)
+dados/*.csv
+# artefatos locais de renderização do artigo
+artigo/*.pdf
+artigo/*.jpg
+artigo/*.docx
+__pycache__/

@@ -1,0 +1,13 @@
+-- E2: Identificar condutor de TODAS as multas (junção)
+-- Cenário: GiST da restrição EXCLUDE
+SELECT m.multa_id, v.motorista_id FROM multa m JOIN viagem v ON v.veiculo_id = m.veiculo_id AND v.periodo @> m.data_hora_infracao;
+
+Nested Loop (actual rows=746 loops=1)
+  Buffers: shared hit=3536
+  ->  Seq Scan on multa m (actual rows=787 loops=1)
+        Buffers: shared hit=16
+  ->  Index Scan using ex_viagem_veiculo on viagem v (actual rows=1 loops=787)
+        Index Cond: ((veiculo_id = m.veiculo_id) AND (periodo @> m.data_hora_infracao))
+        Buffers: shared hit=3520
+Planning Time: 0.097 ms
+Execution Time: 10.720 ms

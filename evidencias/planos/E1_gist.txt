@@ -1,0 +1,9 @@
+-- E1: Identificar condutor de UMA multa (veículo + instante)
+-- Cenário: GiST da restrição EXCLUDE
+SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz;
+
+Index Scan using ex_viagem_veiculo on viagem (actual rows=1 loops=1)
+  Index Cond: ((veiculo_id = 55) AND (periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone))
+  Buffers: shared hit=6
+Planning Time: 0.017 ms
+Execution Time: 0.025 ms

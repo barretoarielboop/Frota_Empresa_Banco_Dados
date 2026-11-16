@@ -1,0 +1,22 @@
+-- E2: Identificar condutor de TODAS as multas (junção)
+-- Cenário: Sem índice
+SELECT m.multa_id, v.motorista_id FROM multa m JOIN viagem v ON v.veiculo_id = m.veiculo_id AND v.periodo @> m.data_hora_infracao;
+
+Gather (actual rows=746 loops=1)
+  Workers Planned: 1
+  Workers Launched: 1
+  Buffers: shared hit=1607
+  ->  Hash Join (actual rows=373 loops=2)
+        Hash Cond: (v.veiculo_id = m.veiculo_id)
+        Join Filter: (v.periodo @> m.data_hora_infracao)
+        Rows Removed by Join Filter: 649866
+        Buffers: shared hit=1607
+        ->  Parallel Seq Scan on viagem v (actual rows=49214 loops=2)
+              Buffers: shared hit=1472
+        ->  Hash (actual rows=787 loops=2)
+              Buckets: 1024  Batches: 1  Memory Usage: 45kB
+              Buffers: shared hit=32
+              ->  Seq Scan on multa m (actual rows=787 loops=2)
+                    Buffers: shared hit=32
+Planning Time: 0.166 ms
+Execution Time: 70.873 ms

@@ -1,0 +1,12 @@
+-- E4: Litros abastecidos por um veículo nos últimos 90 dias
+-- Cenário: Sem índice
+SELECT sum(litros), count(*) FROM abastecimento WHERE veiculo_id = 32 AND data_hora >= TIMESTAMPTZ '2026-11-16' - INTERVAL '90 days';
+
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=233
+  ->  Seq Scan on abastecimento (actual rows=25 loops=1)
+        Filter: ((veiculo_id = 32) AND (data_hora >= ('2026-11-16 00:00:00-03'::timestamp with time zone - '90 days'::interval)))
+        Rows Removed by Filter: 17914
+        Buffers: shared hit=233
+Planning Time: 0.036 ms
+Execution Time: 0.599 ms

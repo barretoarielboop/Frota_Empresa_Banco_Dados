@@ -1,0 +1,10 @@
+-- E5: Multas abertas com prazo vencendo em 10 dias
+-- Cenário: Sem índice
+SELECT auto_infracao, prazo_indicacao FROM multa WHERE situacao = 'aberta' AND prazo_indicacao <= DATE '2026-11-16' + 10;
+
+Seq Scan on multa (actual rows=7 loops=1)
+  Filter: ((prazo_indicacao <= '2026-11-26'::date) AND (situacao = 'aberta'::situacao_multa))
+  Rows Removed by Filter: 780
+  Buffers: shared hit=16
+Planning Time: 0.011 ms
+Execution Time: 0.059 ms

@@ -1,0 +1,234 @@
+SET
+BEGIN
+CREATE SCHEMA
+CREATE TABLE
+CREATE SEQUENCE
+CREATE FUNCTION
+INSERT 0 4
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+CREATE FUNCTION
+CREATE FUNCTION
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ rodar 
+-------
+ 
+(1 row)
+
+ id  |                           descricao                            |               obtido                | status 
+-----+----------------------------------------------------------------+-------------------------------------+--------
+ T01 | Placa fora do padrão rejeitada pelo domínio placa_t            | ERRO 23514 placa_t_check            | PASSOU
+ T02 | Placa no padrão Mercosul aceita                                | RIO2A18                             | PASSOU
+ T03 | CPF com dígito verificador inválido rejeitado (cpf_t)          | ERRO 23514 cpf_t_check              | PASSOU
+ T04 | CPF com 11 dígitos iguais rejeitado                            | ERRO 23514 cpf_t_check              | PASSOU
+ T05 | numeric(7,2) arredonda litros para 2 casas                     | 40.46                               | PASSOU
+ T06 | ENUM rejeita combustível inexistente                           | ERRO 22P02                          | PASSOU
+ T07 | Coluna gerada valor_total = round(litros × preço, 2)           | 235.96                              | PASSOU
+ T08 | Coluna gerada não aceita valor informado manualmente           | ERRO 428C9                          | PASSOU
+ T09 | prazo_indicacao calculado como notificação + 30 dias           | 2026-12-13                          | PASSOU
+ T10 | Valor e pontos derivados da gravidade (gravíssima, fator 3)    | 880.41 / 7                          | PASSOU
+ T11 | ENUM ordenado: CNH D habilita veículo que exige C              | true                                | PASSOU
+ T12 | timestamptz guarda o instante absoluto (10h30 -03 = 13h30 UTC) | true                                | PASSOU
+ T13 | UNIQUE: placa duplicada rejeitada                              | ERRO 23505 uq_veiculo_placa         | PASSOU
+ T14 | FOREIGN KEY: viagem com veículo inexistente                    | ERRO 23503 viagem_veiculo_id_fkey   | PASSOU
+ T15 | NOT NULL: viagem sem motorista                                 | ERRO 23502                          | PASSOU
+ T16 | CHECK: chegada anterior à saída                                | ERRO 23514 ck_viagem_tempo          | PASSOU
+ T17 | CHECK: km de chegada menor que km de saída                     | ERRO 23514 ck_viagem_km             | PASSOU
+ T18 | EXCLUDE: mesmo veículo em duas viagens sobrepostas             | ERRO 23P01 ex_viagem_veiculo        | PASSOU
+ T19 | EXCLUDE: mesmo motorista em dois veículos ao mesmo tempo       | ERRO 23P01 ex_viagem_motorista      | PASSOU
+ T20 | Intervalo [saída, chegada): viagens encostadas são permitidas  | aceita                              | PASSOU
+ T21 | CHECK: fator multiplicador só para infração gravíssima         | ERRO 23514 ck_multa_fator           | PASSOU
+ T22 | CHECK: multa marcada como indicada exige condutor              | ERRO 23514 ck_multa_indicada        | PASSOU
+ T23 | CHECK: notificação anterior à data da infração                 | ERRO 23514 ck_multa_notif           | PASSOU
+ T24 | EXCLUDE: duas manutenções simultâneas do mesmo veículo         | ERRO 23P01 ex_manut_veiculo         | PASSOU
+ T25 | ON DELETE RESTRICT: excluir motorista com viagens              | ERRO 23503 viagem_motorista_id_fkey | PASSOU
+ T26 | Bloqueia viagem com CNH vencida                                | ERRO P0001                          | PASSOU
+ T27 | Bloqueia CNH B dirigindo caminhão que exige C                  | ERRO P0001                          | PASSOU
+ T28 | Manutenção aberta muda situação do veículo                     | em_manutencao                       | PASSOU
+ T29 | Bloqueia viagem de veículo em manutenção                       | ERRO P0001                          | PASSOU
+ T30 | Bloqueia odômetro regressivo entre viagens                     | ERRO P0001                          | PASSOU
+ T31 | Bloqueia abastecimento maior que o tanque                      | ERRO P0001                          | PASSOU
+ T32 | Bloqueia gasolina em veículo a diesel                          | ERRO P0001                          | PASSOU
+ T33 | Aceita etanol em veículo flex                                  | etanol                              | PASSOU
+ T34 | Identifica automaticamente o condutor da multa                 | Teste Válido B                      | PASSOU
+ T35 | Multa fora de qualquer viagem fica sem condutor (alerta)       | NULL / auto=false                   | PASSOU
+
+ categoria  | testes | passaram 
+------------+--------+----------
+ Gatilhos   |     10 |       10
+ Tipos      |     12 |       12
+ Restrições |     13 |       13
+ TOTAL      |     35 |       35
+
+COPY 35
+ROLLBACK

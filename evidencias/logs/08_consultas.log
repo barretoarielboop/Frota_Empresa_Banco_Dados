@@ -1,0 +1,77 @@
+SET
+=== C1. Fila de multas abertas: quem dirigia e quantos dias restam para indicar ===
+ auto_infracao |  placa  |    infracao    | gravidade  | valor  | prazo_indicacao | dias |         condutor         
+---------------+---------+----------------+------------+--------+-----------------+------+--------------------------
+ SE260000045   | SGJ3O47 | 28/09/26 13:39 | media      | 130.16 | 2026-11-16      |    0 | Wagner Dantas Souza
+ SE260000418   | RIA5V77 | 09/10/26 07:50 | gravissima | 293.47 | 2026-11-19      |    3 | Carla Souza Prado
+ SE260000750   | QKD6K99 | 29/09/26 13:34 | media      | 130.16 | 2026-11-19      |    3 | Lucas Souza Dantas
+ SE260000585   | RIQ1Q95 | 05/10/26 09:23 | grave      | 195.23 | 2026-11-20      |    4 | Paulo Sobral Menezes
+ SE260000239   | QMK6R31 | 12/10/26 08:33 | grave      | 195.23 | 2026-11-21      |    5 | Karina Almeida Oliveira
+ SE260000555   | QMR1D62 | 28/09/26 15:31 | media      | 130.16 | 2026-11-21      |    5 | Fábio Almeida Souza
+ SE260000332   | QMO8K83 | 05/10/26 13:44 | media      | 130.16 | 2026-11-23      |    7 | Isabela Sobral Prado
+ SE260000296   | RIS1K78 | 05/10/26 08:31 | media      | 130.16 | 2026-12-01      |   15 | Wagner Almeida Barreto
+ SE260000169   | TJE9H18 | 11/10/26 23:48 | media      | 130.16 | 2026-12-02      |   16 | *** NÃO IDENTIFICADO ***
+ SE260000773   | QKB2R86 | 14/10/26 13:09 | leve       |  88.38 | 2026-12-06      |   20 | Lucas Almeida Almeida
+ SE260000521   | SGB7M79 | 28/10/26 12:46 | gravissima | 293.47 | 2026-12-07      |   21 | Adriano Teles Menezes
+ SE260000209   | RIH5Q88 | 15/10/26 17:11 | gravissima | 293.47 | 2026-12-09      |   23 | Edson Machado Teles
+
+=== C2. Resumo da identificação automática de condutores ===
+ multas | identificadas | pct  | sem_condutor | nic_evitavel_rs | nic_em_risco_rs 
+--------+---------------+------+--------------+-----------------+-----------------
+    787 |           746 | 94.8 |           41 |       292172.04 |        17104.42
+
+=== C3. Multas sem condutor: infrações fora de qualquer viagem registrada ===
+  placa  | multas | madrugada |  primeira  |   ultima   
+---------+--------+-----------+------------+------------
+ RIS3Y14 |      4 |         4 | 2024-03-02 | 2025-07-29
+ QME7E35 |      2 |         2 | 2024-02-11 | 2024-03-29
+ QMO8K83 |      2 |         2 | 2025-09-27 | 2026-02-28
+ SGB7M79 |      2 |         2 | 2025-01-14 | 2025-07-07
+ SGG7P86 |      2 |         2 | 2024-06-24 | 2024-06-29
+ TJT1D57 |      2 |         2 | 2024-03-17 | 2026-11-13
+ TJW2N50 |      2 |         2 | 2025-09-10 | 2026-01-28
+ QKB2R86 |      1 |         1 | 2023-11-20 | 2023-11-20
+
+=== C4. Ranking de pontuação dos motoristas nos últimos 12 meses ===
+         nome          | cat | multas | pontos | gravissimas | valor_rs 
+-----------------------+-----+--------+--------+-------------+----------
+ Diego Teles Costa     | B   |      6 |     40 |           5 |  2836.46
+ Paulo Santos Almeida  | B   |      7 |     38 |           3 |  2053.06
+ Carla Souza Prado     | B   |      7 |     37 |           2 |  1432.95
+ João Almeida Prado    | B   |      7 |     31 |           1 |  1684.66
+ Elaine Lima Menezes   | B   |      6 |     31 |           2 |  1195.94
+ Wagner Dantas Souza   | B   |      6 |     27 |           1 |   967.56
+ Mariana Lima Teles    | B   |      5 |     27 |           2 |  1065.78
+ Tatiane Prado Menezes | C   |      5 |     27 |           2 |  1042.49
+
+=== C5. Queda de rendimento (km/L): últimos 6 meses x histórico do próprio veículo ===
+  placa  |        modelo        | kml_historico | kml_6_meses | variacao_pct |   alerta   
+---------+----------------------+---------------+-------------+--------------+------------
+ QMO8K83 | Strada Endurance 1.3 |         10.17 |        8.64 |        -15.0 | INVESTIGAR
+ TJZ4N44 | Saveiro Robust 1.6   |          9.86 |        8.46 |        -14.2 | INVESTIGAR
+ QME7E35 | Strada Endurance 1.3 |         10.11 |        8.68 |        -14.1 | INVESTIGAR
+ QKF6I94 | Kwid Zen 1.0         |         12.07 |       11.69 |         -3.1 | normal
+ TJK4O27 | Strada Endurance 1.3 |         11.03 |       10.77 |         -2.4 | normal
+ QMX9M27 | Delivery 9.170       |          5.86 |        5.72 |         -2.4 | normal
+ TJJ7E45 | Kwid Zen 1.0         |         11.72 |       11.46 |         -2.3 | normal
+ SGQ3A96 | Strada Endurance 1.3 |         10.90 |       10.70 |         -1.8 | normal
+
+=== C6. Revisões preventivas vencidas por quilometragem ===
+  placa  |       modelo       | km_atual | km_ultima_preventiva | km_desde_preventiva | intervalo_revisao_km | km_em_atraso 
+---------+--------------------+----------+----------------------+---------------------+----------------------+--------------
+ RIW4Z23 | Delivery 9.170     |   224549 |               191584 |               32965 |                20000 |        12965
+ QKV4P75 | Saveiro Robust 1.6 |   159649 |               143016 |               16633 |                10000 |         6633
+ TJN8F61 | Accelo 1017        |   226577 |               201721 |               24856 |                20000 |         4856
+
+=== C7. Custo por km nos últimos 12 meses (combustível + manutenção + multas) ===
+  placa  |   modelo    |  km   | combustivel | manutencao | multas  | rs_por_km 
+---------+-------------+-------+-------------+------------+---------+-----------
+ TJT2Z84 | Accelo 1017 | 67999 |    96784.38 |   10835.90 |  674.09 |     1.593
+ QKR5E43 | Accelo 1017 | 70787 |    97621.64 |   13330.83 |  293.47 |     1.572
+ RIS1K78 | Accelo 1017 | 68535 |    94367.24 |   11436.09 | 1237.72 |     1.562
+ RIQ1Q95 | Accelo 1017 | 68749 |    94533.77 |   10689.42 | 1139.48 |     1.547
+ TJN8F61 | Accelo 1017 | 67463 |    96059.64 |    6933.69 |  847.26 |     1.539
+ SGO8Y99 | Accelo 1017 | 69532 |    97724.82 |    7438.23 |  780.94 |     1.524
+ QML5M78 | Accelo 1017 | 70126 |    96838.17 |    8448.39 |  260.32 |     1.505
+ QKU9Q36 | Accelo 1017 | 68106 |    94142.31 |    7573.43 |  553.79 |     1.502
+

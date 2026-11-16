@@ -1,0 +1,15 @@
+-- E1: Identificar condutor de UMA multa (veículo + instante)
+-- Cenário: B-tree (veiculo_id, saida)
+SELECT motorista_id FROM viagem WHERE veiculo_id = 55 AND periodo @> '2026-11-12T08:29:12-03:00'::timestamptz;
+
+Bitmap Heap Scan on viagem (actual rows=1 loops=1)
+  Recheck Cond: (veiculo_id = 55)
+  Filter: (periodo @> '2026-11-12 08:29:12-03'::timestamp with time zone)
+  Rows Removed by Filter: 1609
+  Heap Blocks: exact=1131
+  Buffers: shared hit=1140
+  ->  Bitmap Index Scan on idx_viagem_veiculo_saida (actual rows=1610 loops=1)
+        Index Cond: (veiculo_id = 55)
+        Buffers: shared hit=9
+Planning Time: 0.038 ms
+Execution Time: 0.914 ms

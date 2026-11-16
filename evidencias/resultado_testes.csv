@@ -1,0 +1,36 @@
+id,categoria,descricao,esperado,obtido,restricao,mensagem,passou
+T01,Tipos,Placa fora do padrão rejeitada pelo domínio placa_t,ERRO 23514 placa_t_check,ERRO 23514 placa_t_check,placa_t_check,"value for domain placa_t violates check constraint ""placa_t_check""",t
+T02,Tipos,Placa no padrão Mercosul aceita,RIO2A18,RIO2A18,"",RIO2A18,t
+T03,Tipos,CPF com dígito verificador inválido rejeitado (cpf_t),ERRO 23514 cpf_t_check,ERRO 23514 cpf_t_check,cpf_t_check,"value for domain cpf_t violates check constraint ""cpf_t_check""",t
+T04,Tipos,CPF com 11 dígitos iguais rejeitado,ERRO 23514 cpf_t_check,ERRO 23514 cpf_t_check,cpf_t_check,"value for domain cpf_t violates check constraint ""cpf_t_check""",t
+T05,Tipos,"numeric(7,2) arredonda litros para 2 casas",40.46,40.46,"",40.46,t
+T06,Tipos,ENUM rejeita combustível inexistente,ERRO 22P02,ERRO 22P02,"","invalid input value for enum combustivel_t: ""querosene""",t
+T07,Tipos,"Coluna gerada valor_total = round(litros × preço, 2)",235.96,235.96,"",235.96,t
+T08,Tipos,Coluna gerada não aceita valor informado manualmente,ERRO 428C9,ERRO 428C9,"","cannot insert a non-DEFAULT value into column ""valor_total""",t
+T09,Tipos,prazo_indicacao calculado como notificação + 30 dias,2026-12-13,2026-12-13,"",2026-12-13,t
+T10,Tipos,"Valor e pontos derivados da gravidade (gravíssima, fator 3)",880.41 / 7,880.41 / 7,"",880.41 / 7,t
+T11,Tipos,ENUM ordenado: CNH D habilita veículo que exige C,true,true,"",true,t
+T12,Tipos,timestamptz guarda o instante absoluto (10h30 -03 = 13h30 UTC),true,true,"",true,t
+T13,Restrições,UNIQUE: placa duplicada rejeitada,ERRO 23505 uq_veiculo_placa,ERRO 23505 uq_veiculo_placa,uq_veiculo_placa,"duplicate key value violates unique constraint ""uq_veiculo_placa""",t
+T14,Restrições,FOREIGN KEY: viagem com veículo inexistente,ERRO 23503 viagem_veiculo_id_fkey,ERRO 23503 viagem_veiculo_id_fkey,viagem_veiculo_id_fkey,"insert or update on table ""viagem"" violates foreign key constraint ""viagem_veiculo_id_fkey""",t
+T15,Restrições,NOT NULL: viagem sem motorista,ERRO 23502,ERRO 23502,"","null value in column ""motorista_id"" of relation ""viagem"" violates not-null constraint",t
+T16,Restrições,CHECK: chegada anterior à saída,ERRO 23514 ck_viagem_tempo,ERRO 23514 ck_viagem_tempo,ck_viagem_tempo,"new row for relation ""viagem"" violates check constraint ""ck_viagem_tempo""",t
+T17,Restrições,CHECK: km de chegada menor que km de saída,ERRO 23514 ck_viagem_km,ERRO 23514 ck_viagem_km,ck_viagem_km,"new row for relation ""viagem"" violates check constraint ""ck_viagem_km""",t
+T18,Restrições,EXCLUDE: mesmo veículo em duas viagens sobrepostas,ERRO 23P01 ex_viagem_veiculo,ERRO 23P01 ex_viagem_veiculo,ex_viagem_veiculo,"conflicting key value violates exclusion constraint ""ex_viagem_veiculo""",t
+T19,Restrições,EXCLUDE: mesmo motorista em dois veículos ao mesmo tempo,ERRO 23P01 ex_viagem_motorista,ERRO 23P01 ex_viagem_motorista,ex_viagem_motorista,"conflicting key value violates exclusion constraint ""ex_viagem_motorista""",t
+T20,Restrições,"Intervalo [saída, chegada): viagens encostadas são permitidas",aceita,aceita,"",aceita,t
+T21,Restrições,CHECK: fator multiplicador só para infração gravíssima,ERRO 23514 ck_multa_fator,ERRO 23514 ck_multa_fator,ck_multa_fator,"new row for relation ""multa"" violates check constraint ""ck_multa_fator""",t
+T22,Restrições,CHECK: multa marcada como indicada exige condutor,ERRO 23514 ck_multa_indicada,ERRO 23514 ck_multa_indicada,ck_multa_indicada,"new row for relation ""multa"" violates check constraint ""ck_multa_indicada""",t
+T23,Restrições,CHECK: notificação anterior à data da infração,ERRO 23514 ck_multa_notif,ERRO 23514 ck_multa_notif,ck_multa_notif,"new row for relation ""multa"" violates check constraint ""ck_multa_notif""",t
+T24,Restrições,EXCLUDE: duas manutenções simultâneas do mesmo veículo,ERRO 23P01 ex_manut_veiculo,ERRO 23P01 ex_manut_veiculo,ex_manut_veiculo,"conflicting key value violates exclusion constraint ""ex_manut_veiculo""",t
+T25,Restrições,ON DELETE RESTRICT: excluir motorista com viagens,ERRO 23503 viagem_motorista_id_fkey,ERRO 23503 viagem_motorista_id_fkey,viagem_motorista_id_fkey,"update or delete on table ""motorista"" violates foreign key constraint ""viagem_motorista_id_fkey"" on table ""viagem""",t
+T26,Gatilhos,Bloqueia viagem com CNH vencida,ERRO P0001,ERRO P0001,"",CNH de Teste CNH Vencida vencida em 2026-10-01 (viagem em 2026-11-12),t
+T27,Gatilhos,Bloqueia CNH B dirigindo caminhão que exige C,ERRO P0001,ERRO P0001,"",CNH categoria B não habilita para veículo TST2B00 (exige C),t
+T28,Gatilhos,Manutenção aberta muda situação do veículo,em_manutencao,em_manutencao,"",em_manutencao,t
+T29,Gatilhos,Bloqueia viagem de veículo em manutenção,ERRO P0001,ERRO P0001,"",Veículo TST4D00 indisponível (situação: em_manutencao),t
+T30,Gatilhos,Bloqueia odômetro regressivo entre viagens,ERRO P0001,ERRO P0001,"",Odômetro regressivo para TST1A00: km_saida 900 < km_chegada anterior 1100,t
+T31,Gatilhos,Bloqueia abastecimento maior que o tanque,ERRO P0001,ERRO P0001,"",Abastecimento de 60.00 L excede o tanque de 50.0 L do veículo TST1A00,t
+T32,Gatilhos,Bloqueia gasolina em veículo a diesel,ERRO P0001,ERRO P0001,"",Combustível gasolina incompatível com veículo TST2B00 (diesel),t
+T33,Gatilhos,Aceita etanol em veículo flex,etanol,etanol,"",etanol,t
+T34,Gatilhos,Identifica automaticamente o condutor da multa,Teste Válido B,Teste Válido B,"",Teste Válido B,t
+T35,Gatilhos,Multa fora de qualquer viagem fica sem condutor (alerta),NULL / auto=false,NULL / auto=false,"",NULL / auto=false,t

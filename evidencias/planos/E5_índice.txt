@@ -1,0 +1,9 @@
+-- E5: Multas abertas com prazo vencendo em 10 dias
+-- Cenário: Índice parcial (situacao = 'aberta')
+SELECT auto_infracao, prazo_indicacao FROM multa WHERE situacao = 'aberta' AND prazo_indicacao <= DATE '2026-11-16' + 10;
+
+Index Scan using idx_multa_aberta_prazo on multa (actual rows=7 loops=1)
+  Index Cond: (prazo_indicacao <= '2026-11-26'::date)
+  Buffers: shared hit=2
+Planning Time: 0.018 ms
+Execution Time: 0.005 ms

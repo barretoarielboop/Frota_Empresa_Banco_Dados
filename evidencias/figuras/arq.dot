@@ -1,0 +1,31 @@
+digraph ARQ {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.25, ranksep=0.45, pad=0.15, bgcolor="white", compound=true];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#52514e", fillcolor="#f4f3f0", margin="0.15,0.08"];
+  edge  [color="#52514e", arrowsize=0.8, penwidth=1.3];
+
+  subgraph cluster_ent { label="1. Entradas"; fontsize=12; style="rounded"; color="#9a9893";
+    e1 [label="Diário de bordo\n(saída / chegada / km)"];
+    e2 [label="Cupom do posto\n(litros, preço, km)"];
+    e3 [label="Notificação do órgão\n(placa + data/hora)"];
+    e4 [label="Ordem de serviço\nda oficina"]; {rank=same; e1; e2; e3; e4;} }
+
+  subgraph cluster_int { label="2. Camada de integridade (PostgreSQL)"; fontsize=12; style="rounded"; color="#eb6834";
+    i1 [label="Domínios e ENUMs\nplaca_t · cpf_t · categoria_cnh", fillcolor="#fdeee6"];
+    i2 [label="PK · UNIQUE · FK · NOT NULL\nCHECK (tempo, km, fator, prazo)", fillcolor="#fdeee6"];
+    i3 [label="EXCLUDE (GiST)\nsem sobreposição de viagens", fillcolor="#fdeee6"];
+    i4 [label="Gatilhos\nCNH · tanque · odômetro ·\nmanutenção · condutor da multa", fillcolor="#fdeee6"]; {rank=same; i1; i2; i3; i4;} }
+
+  subgraph cluster_arm { label="3. Armazenamento e acesso"; fontsize=12; style="rounded"; color="#2a78d6";
+    a1 [label="6 tabelas\nveiculo · motorista · viagem\nabastecimento · multa · manutencao", fillcolor="#e6f0fb"];
+    a2 [label="Índices\nB-tree composto · GiST · parcial", fillcolor="#e6f0fb"]; {rank=same; a1; a2;} }
+
+  subgraph cluster_sai { label="4. Saídas"; fontsize=12; style="rounded"; color="#1baf7a";
+    s1 [label="Fila de multas com condutor\ne prazo de 30 dias", fillcolor="#e5f6ef"];
+    s2 [label="Alerta de consumo\n(km/L fora do padrão)", fillcolor="#e5f6ef"];
+    s3 [label="Revisões vencidas", fillcolor="#e5f6ef"];
+    s4 [label="Custo por km e\nranking de pontuação", fillcolor="#e5f6ef"]; {rank=same; s1; s2; s3; s4;} }
+
+  e2 -> i2 [ltail=cluster_ent, lhead=cluster_int];
+  i2 -> a1 [ltail=cluster_int, lhead=cluster_arm];
+  a1 -> s2 [ltail=cluster_arm, lhead=cluster_sai];
+}

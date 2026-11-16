@@ -1,0 +1,19 @@
+
+=== C1 — EXCLUDE: mesmo veículo, horários sobrepostos, duas sessões ===
+[A] INSERT executado, transação ainda aberta (sem COMMIT)
+[B] após 1,5 s: BLOQUEADA aguardando A
+[A] COMMIT
+[B] REJEITADO após 1.50 s — SQLSTATE 23P01: conflicting key value violates exclusion constraint "ex_viagem_veiculo"
+
+=== C2 — Gatilho de odômetro: viagens em sequência, duas sessões ===
+[A] INSERT executado, transação ainda aberta (sem COMMIT)
+[B] após 1,5 s: já terminou
+[A] COMMIT
+[B] aceito (COMMIT) após 0.01 s
+
+Viagens gravadas para TST5C00 (saída, km_saida, km_chegada):
+   ('20/11 08:00', 1000, 1100)
+   ('21/11 14:00', 2000, 2050)
+   ('21/11 15:30', 1500, 1560)
+
+Dados de teste removidos.

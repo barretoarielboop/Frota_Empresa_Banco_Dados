@@ -1,0 +1,26 @@
+SET
+Timing is on.
+COPY 60
+Time: 1.678 ms
+COPY 90
+Time: 2.887 ms
+COPY 98427
+Time: 8498.872 ms (00:08.499)
+COPY 17939
+Time: 437.542 ms
+COPY 787
+Time: 24.979 ms
+COPY 859
+Time: 39.551 ms
+Timing is off.
+ANALYZE
+    tabela     | count 
+---------------+-------
+ veiculo       |    60
+ motorista     |    90
+ viagem        | 98427
+ abastecimento | 17939
+ multa         |   787
+ manutencao    |   859
+(6 rows)
+
