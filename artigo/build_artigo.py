@@ -135,154 +135,104 @@ CAB.append(p(r("Palavras-chave: ", b=True) + r("banco de dados relacional, gest�
 CAB.append(p(r("Abstract.  ", b=True, i=True) + r(abstract, i=True), '<w:spacing w:after="60"/><w:ind w:left="454" w:right="454"/><w:jc w:val="both"/>'))
 CAB.append(p(r("Keywords: ", b=True) + r("relational database, fleet management, integrity constraints, PostgreSQL, indexes."), '<w:spacing w:after="100"/>'))
 
-# ---------------------------------------------------------------- 1
-h1("1. Introdução")
-par("Empresas de distribuição, clínicas com atendimento domiciliar, escolas e órgãos públicos mantêm veículos próprios dirigidos por vários "
-    "funcionários. O controle costuma ficar em planilhas e papéis soltos: um diário de bordo com saída, chegada e quilometragem, cupons de posto "
-    "e ordens de serviço da oficina. Três perguntas aparecem o tempo todo e raramente têm resposta confiável: quem estava dirigindo determinado "
-    "veículo em determinado instante, se o combustível pago corresponde aos quilômetros rodados e quais veículos já passaram do prazo de revisão.")
-par("A primeira pergunta tem custo direto. Quando o infrator não é identificado no momento da autuação, como nos flagrantes de radar, o "
-    "proprietário tem 30 dias, contados da notificação, para apresentar o condutor, conforme o art. 257, § 7º, do Código de Trânsito Brasileiro [1], "
-    "prazo ampliado de 15 para 30 dias pela Lei nº 14.071/2020 [2]. Se o veículo pertence a pessoa jurídica e o condutor não é indicado, "
-    "o § 8º do mesmo artigo determina a lavratura de uma nova multa, mantida a original, cujo valor é igual a duas vezes o da multa originária [3]. "
-    "A notificação traz apenas a placa e o horário. Se a planilha registra duas pessoas com o mesmo carro na mesma hora, ou ninguém, a empresa "
-    "não sabe quem indicar e paga a conta.")
-par("O objetivo geral deste trabalho é projetar, implementar e avaliar um banco de dados para o Tema 28 (Frota de Empresa) que torne essa resposta "
-    "inequívoca e, ao mesmo tempo, apoie o controle de abastecimento e de manutenção. Os objetivos específicos são: (i) modelar as entidades "
-    "veículo, motorista, viagem, abastecimento, multa e manutenção; (ii) implementar as regras de negócio como restrições declarativas e, "
-    "quando necessário, gatilhos; (iii) comprovar cada decisão sobre tipos, restrições, índices e consultas com um teste executado; (iv) medir "
-    "o efeito dos índices nas consultas críticas; e (v) validar as consultas gerenciais contra anomalias conhecidas.")
-par("O restante do texto está organizado da seguinte forma: a Seção 2 apresenta os trabalhos relacionados; a Seção 3 descreve a metodologia; "
-    "a Seção 4 apresenta a solução, os testes e a análise dos resultados; e a Seção 5 traz as conclusões, limitações e trabalhos futuros.")
-
-# ---------------------------------------------------------------- 2
-h1("2. Trabalhos Relacionados")
-par("O modelo relacional proposto por Codd [4] trata a integridade dos dados como parte do próprio modelo, e não como responsabilidade de cada "
-    "programa. Elmasri e Navathe [5] classificam as restrições em restrições de domínio, de chave, de integridade de entidade e de integridade "
-    "referencial, e observam que regras semânticas mais complexas costumam exigir gatilhos ou asserções. Silberschatz, Korth e Sudarshan [6] "
-    "destacam a vantagem de declarar essas regras no SGBD: elas passam a valer para qualquer aplicação que acesse os dados.")
-par("O PostgreSQL [7] vai além do padrão SQL em recursos úteis para este problema: tipos de intervalo (como `tstzrange`), restrições de "
-    "exclusão (`EXCLUDE`), que garantem que nenhum par de linhas satisfaça simultaneamente um conjunto de operadores, como \"mesmo veículo\" e "
-    "\"intervalos que se sobrepõem\", e índices GiST e parciais. Sobre desempenho, Winand [8] mostra que um índice composto deve seguir a "
-    "consulta: colunas comparadas por igualdade primeiro, colunas de faixa depois.")
-par("No domínio de frotas, Pereira [9] desenvolveu um sistema de gestão de frotas de veículos como trabalho de conclusão de curso, e Lima Filho [10] "
-    "apresentou um protótipo web de controle de frota para empresas de pequeno e médio porte, com funcionalidades de consumo e manutenção. No setor "
-    "público, o Tribunal de Contas do Estado de Mato Grosso [11] lista controles internos esperados na gestão de frotas, como o registro da utilização "
-    "de cada veículo e o controle de abastecimento. Esses trabalhos concentram-se na aplicação ou no processo administrativo. A diferença desta proposta "
-    "é levar as regras para dentro do banco e comprová-las com testes, em especial a regra temporal de não sobreposição, que faz da identificação do "
-    "condutor uma consulta determinística.")
-
-# ---------------------------------------------------------------- 3
-h1("3. Metodologia")
-par("O banco foi implementado em PostgreSQL 16.15 sobre Ubuntu 24.04. Os scripts SQL foram executados pelo cliente `psql`; a geração de dados e a "
-    "automação das medições usaram Python 3 com a biblioteca psycopg2; os diagramas foram gerados com Graphviz. Todo o material está no repositório "
-    "do grupo (https://github.com/barretoarielboop/Frota_Empresa_Banco_Dados), e o script `executar_tudo.sh` recria o banco do zero, carrega os dados e executa todos os testes, "
-    "o que permite reproduzir cada número deste artigo.")
-par("O trabalho seguiu seis etapas. **(1) Regras de negócio:** a partir do problema, foram levantadas nove regras (Tabela 1, Seção 4). "
-    "**(2) Modelagem:** modelo conceitual, lógico e físico, com as decisões de tipo registradas na Tabela 2. **(3) Dados sintéticos:** como não há acesso "
-    "a dados reais de uma empresa (e dados de motoristas são pessoais, protegidos pela LGPD), um gerador com semente fixa (28) simulou a operação "
-    "de 16/11/2023 a 15/11/2026 de uma distribuidora fictícia em Sergipe: 36 veículos leves flex (CNH B), 18 caminhões a diesel (CNH C) e 6 vans "
-    "(CNH D), 90 motoristas, de uma a quatro viagens por dia útil, abastecimento quando o tanque atinge 60% a 80% da autonomia, revisões por quilometragem, "
-    "manutenções corretivas aleatórias e multas em 0,8% das viagens. Três anomalias foram plantadas de propósito e registradas em um gabarito: "
-    "três veículos passaram a consumir 35% mais litros por quilômetro a partir de 01/05/2026; cerca de 5% das multas foram colocadas em horários "
-    "sem nenhuma viagem; e quatro veículos deixaram de fazer revisão preventiva a partir de 01/09/2026. A carga foi feita com todos os gatilhos ativos.")
-par("**(4) Testes de tipos, restrições e regras:** uma função em PL/pgSQL executa cada teste em uma subtransação e compara o resultado com o "
-    "esperado, que é um valor ou um código de erro SQLSTATE acompanhado do nome da restrição violada. A bateria inteira roda dentro de uma transação "
-    "desfeita no final (`ROLLBACK`), sem alterar o banco, e exporta os resultados para CSV. Para garantir que o mecanismo não aprova qualquer coisa, "
-    "foi executado um controle negativo com duas expectativas propositalmente erradas, ambas corretamente marcadas como falha.")
-par(f"**(5) Índices:** cada consulta crítica foi medida em cenários sem e com cada índice. Os índices são removidos dentro de uma transação, medidos e "
-    f"restaurados com `ROLLBACK`. Cada cenário executa `EXPLAIN (ANALYZE, BUFFERS)` {B['aquecimento']} vezes para aquecer o cache e {B['rodadas']} vezes medidas; "
-    f"reporta-se a mediana do tempo de execução informado pelo próprio PostgreSQL. O custo de escrita foi medido inserindo os {br(G['abastecimentos'],0)} "
-    f"abastecimentos em uma tabela temporária com e sem índice. **(6) Concorrência e consultas:** um script abre duas conexões simultâneas para testar as "
-    f"regras sob concorrência, e sete consultas gerenciais foram executadas e confrontadas com o gabarito das anomalias.")
-
-# ---------------------------------------------------------------- 4
-h1("4. Desenvolvimento e Resultados")
-h2("4.1 Arquitetura e modelo de dados")
-par("A Figura 1 resume a arquitetura. As entradas (diário de bordo, cupom do posto, notificação do órgão de trânsito e ordem de serviço) passam "
-    "por uma camada de integridade inteiramente implementada no PostgreSQL antes de chegar às tabelas; índices sustentam as consultas que produzem "
-    "as saídas gerenciais. Nenhuma regra depende de uma aplicação específica: um lançamento feito por planilha importada, por sistema web ou "
-    "diretamente no `psql` passa pelas mesmas verificações.")
-figura("evidencias/figuras/fig_arquitetura.png", 15.0, "Figura 1. Arquitetura da solução: as regras de negócio ficam no SGBD.")
-par("A Figura 2 apresenta o modelo físico. VEICULO e MOTORISTA são cadastros; as outras quatro tabelas registram eventos. A tabela central é VIAGEM, "
-    "que registra quem usou qual veículo e quando. Sua coluna `periodo` é gerada automaticamente como o intervalo [saída, chegada) e é sobre ela que "
-    "atuam as duas restrições de exclusão. Em MULTA, a coluna `motorista_id` é anulável de propósito: uma multa sem condutor identificável não é um "
-    "erro de digitação, é um alerta de uso fora de viagem registrada.")
-figura("evidencias/figuras/fig_der.png", 15.0, "Figura 2. Modelo físico do banco (PK, UQ e FK; em itálico, colunas geradas; em destaque, restrições EXCLUDE). A seta tracejada indica a identificação do condutor pelo gatilho.")
-par("A Tabela 1 relaciona cada regra de negócio ao mecanismo escolhido e aos testes que a comprovam. A escolha seguiu uma ordem de preferência: "
-    "primeiro tipo ou domínio, depois restrição declarativa e, só quando a regra depende de outra tabela, gatilho.")
-leg_tab("Tabela 1. Regras de negócio, mecanismo de implementação e evidência.")
-tabela(["Regra", "Mecanismo", "Evidência"], [
-    ["R1. Um veículo não pode estar em duas viagens ao mesmo tempo", "`EXCLUDE (veiculo_id =, periodo &&)`", "T18; Fig. 4; teste de concorrência"],
-    ["R2. Um motorista não dirige dois veículos ao mesmo tempo", "`EXCLUDE (motorista_id =, periodo &&)`", "T19"],
-    ["R3. CNH válida e de categoria compatível com o veículo", "Gatilho `fn_viagem_valida`", "T26, T27; Fig. 4"],
-    ["R4. Odômetro nunca regride", "Gatilhos de viagem e abastecimento com `FOR UPDATE`", "T30; Fig. 5"],
-    ["R5. Abastecimento cabe no tanque e usa combustível compatível", "Gatilho `fn_abastecimento_valida`", "T31 a T33; Fig. 4"],
-    ["R6. Veículo na oficina não sai em viagem", "Gatilhos de manutenção e de viagem", "T28, T29"],
-    ["R7. Valor, pontos e prazo de indicação seguem o CTB", "Colunas geradas e CHECK", "T09, T10, T21"],
-    ["R8. Condutor da multa sai do instante da infração", "Gatilho `fn_multa_identifica`", "T34, T35; Fig. 4"],
-    ["R9. Histórico de viagens e multas não pode ser apagado", "`ON DELETE RESTRICT`", "T25"],
-], [6.2, 5.6, 3.6])
-
-h2("4.2 Tipos de dados")
-par("A Tabela 2 registra as principais decisões de tipo, a alternativa descartada e o teste que comprova o comportamento escolhido. Os "
-    "identificadores de teste (T01 a T35) referem-se à bateria automatizada cujo resultado aparece na Figura 3.")
-leg_tab("Tabela 2. Decisões sobre tipos de dados.")
-tabela(["Decisão", "Alternativa descartada", "Justificativa", "Teste"], [
-    ["`timestamptz` em saída, chegada e infração", "`timestamp` sem fuso; data e hora separadas", "Guarda o instante absoluto, comparável com a hora da notificação", "T12"],
-    ["`numeric` para litros, preços e valores", "`real` / `double precision`", "Aritmética exata para dinheiro e volume", "T05, T07"],
-    ["Domínio `placa_t` (padrão antigo e Mercosul)", "`varchar` livre", "Rejeita placa malformada na entrada", "T01, T02"],
-    ["Domínio `cpf_t` com dígitos verificadores", "`char(11)` sem validação", "Impede CPF inexistente ou repetido (111...)", "T03, T04"],
-    ["ENUM `categoria_cnh` ordenado (B < C < D < E)", "Tabela de equivalências", "A regra de habilitação vira uma comparação `>=`", "T11, T27"],
-    ["ENUMs de combustível e situação", "Texto livre", "Valores fora da lista são recusados", "T06"],
-    ["Colunas geradas (`valor_total`, `valor`, `pontos`, `prazo_indicacao`, `periodo`)", "Cálculo na aplicação", "Impossível divergir dos dados de origem", "T07 a T10"],
-], [4.6, 3.5, 4.9, 1.6])
-par("Dois resultados merecem destaque. O teste T12 confirma que `10h30 -03` e `13h30 UTC` são o mesmo instante em `timestamptz`, o que evita erros "
-    "de fuso ao cruzar a notificação com o diário de bordo. E o domínio `placa_t` mostrou valor já durante o desenvolvimento: ao escrever o teste "
-    "de concorrência, a placa fictícia `TSTC100` foi recusada pelo banco por não seguir nenhum dos dois padrões, um erro dos próprios autores "
-    "que uma coluna `varchar` teria aceitado.")
-figura("evidencias/figuras/fig_psql_testes.png", 15.0, f"Figura 3. Saída do psql com o resultado da bateria automatizada: {n_pass} de {len(TST)} testes aprovados.")
-leg_tab("Tabela 3. Resumo da bateria de testes por categoria.")
 cats = {}
 for t in TST:
     c = cats.setdefault(t["categoria"], [0, 0]); c[0] += 1; c[1] += t["passou"] == "t"
-tabela(["Categoria", "O que verifica", "Testes", "Aprovados"], [
-    ["Tipos", "Domínios, ENUMs, precisão numérica, colunas geradas, fuso horário", str(cats["Tipos"][0]), str(cats["Tipos"][1])],
-    ["Restrições", "PK, UNIQUE, FK, NOT NULL, CHECK, EXCLUDE, ON DELETE RESTRICT", str(cats["Restrições"][0]), str(cats["Restrições"][1])],
-    ["Gatilhos", "CNH, categoria, manutenção, odômetro, tanque, combustível, identificação do condutor", str(cats["Gatilhos"][0]), str(cats["Gatilhos"][1])],
-    ["**Total**", "", f"**{len(TST)}**", f"**{n_pass}**"],
-], [2.6, 8.6, 1.8, 2.2], alinh=["left", "left", "center", "center"])
+# ---------------------------------------------------------------- 1
+h1("1. Introdução")
+par("Empresas, clínicas, escolas e órgãos públicos mantêm veículos dirigidos por vários funcionários, com controle em planilhas e papéis: "
+    "diário de bordo, cupons de posto e ordens de serviço. Três perguntas raramente têm resposta confiável: quem dirigia o veículo em um "
+    "dado instante, se o combustível pago corresponde aos quilômetros rodados e quais veículos passaram do prazo de revisão. A primeira tem "
+    "custo direto. Quando o infrator não é identificado no ato, como nos radares, o proprietário tem 30 dias, contados da notificação, para "
+    "apresentar o condutor (CTB, art. 257, § 7º) [1], prazo ampliado de 15 para 30 dias pela Lei nº 14.071/2020 [2]. Se o veículo é de pessoa "
+    "jurídica e ninguém é indicado, lavra-se nova multa, mantida a original, no valor de duas vezes a multa originária (§ 8º) [3]. A notificação "
+    "traz só a placa e o horário: se a planilha registra duas pessoas com o mesmo carro na mesma hora, ou ninguém, a empresa paga a conta.")
+par("O objetivo deste trabalho é projetar, implementar e avaliar um banco de dados para o Tema 28 (Frota de Empresa) que torne essa resposta "
+    "inequívoca e apoie o controle de abastecimento e manutenção. Os objetivos específicos são: (i) modelar veículo, motorista, viagem, "
+    "abastecimento, multa e manutenção; (ii) implementar as regras como restrições declarativas e, quando necessário, gatilhos; (iii) comprovar "
+    "cada decisão sobre tipos, restrições, índices e consultas com um teste executado; e (iv) validar as consultas contra anomalias conhecidas. "
+    "A Seção 2 apresenta os trabalhos relacionados; a Seção 3, a metodologia; a Seção 4, a solução e os resultados; e a Seção 5, as conclusões.")
+
+# ---------------------------------------------------------------- 2
+h1("2. Trabalhos Relacionados")
+par("O modelo relacional de Codd [4] trata a integridade como parte do modelo, e não de cada programa. Elmasri e Navathe [5] classificam as "
+    "restrições em domínio, chave, entidade e integridade referencial, e notam que regras semânticas complexas exigem gatilhos; Silberschatz, "
+    "Korth e Sudarshan [6] destacam que regras declaradas no SGBD valem para qualquer aplicação. O PostgreSQL [7] oferece tipos de intervalo "
+    "(`tstzrange`), restrições de exclusão (`EXCLUDE`), que impedem que duas linhas satisfaçam ao mesmo tempo operadores como \"mesmo veículo\" "
+    "e \"intervalos sobrepostos\", e índices GiST e parciais; Winand [8] mostra que um índice composto deve trazer as colunas de igualdade antes "
+    "das de faixa. Em frotas, Pereira [9] e Lima Filho [10] desenvolveram sistemas de gestão de frota com controle de consumo e manutenção, e o "
+    "TCE-MT [11] lista controles internos como o registro de utilização e de abastecimento. Esses trabalhos concentram-se na aplicação ou no "
+    "processo; a diferença aqui é levar as regras para dentro do banco e comprová-las com testes, em especial a regra temporal que torna a "
+    "identificação do condutor uma consulta determinística.")
+
+# ---------------------------------------------------------------- 3
+h1("3. Metodologia")
+par("O banco foi implementado em PostgreSQL 16.15, com scripts no `psql` e automação em Python 3. Todo o material está em "
+    "https://github.com/barretoarielboop/Frota_Empresa_Banco_Dados, e o script `executar_tudo.sh` reproduz cada número deste artigo. Sem acesso a "
+    "dados reais (protegidos pela LGPD), um gerador com semente fixa simulou três anos (16/11/2023 a 15/11/2026) de uma distribuidora fictícia em "
+    "Sergipe, com 60 veículos (leves CNH B, caminhões CNH C e vans CNH D) e 90 motoristas. Três anomalias foram plantadas e registradas em um "
+    "gabarito: três veículos passaram a consumir 35% mais por quilômetro a partir de 01/05/2026; cerca de 5% das multas caíram em horários sem "
+    "viagem; e quatro veículos deixaram de fazer revisão a partir de 01/09/2026.")
+par(f"Os testes rodam em uma função PL/pgSQL que executa cada caso em uma subtransação e compara o resultado com o esperado (um valor ou um "
+    f"código SQLSTATE com o nome da restrição), dentro de uma transação desfeita no final; um controle negativo com duas expectativas erradas "
+    f"confirmou que o mecanismo reprova quando deve. Cada índice foi removido dentro de uma transação e restaurado com `ROLLBACK`, medindo-se "
+    f"`EXPLAIN (ANALYZE, BUFFERS)` {B['rodadas']} vezes após {B['aquecimento']} de aquecimento (mediana). Um script com duas conexões simultâneas "
+    f"testou a concorrência, e as consultas foram confrontadas com o gabarito.")
+
+# ---------------------------------------------------------------- 4
+h1("4. Desenvolvimento e Resultados")
+h2("4.1 Arquitetura do banco")
+par("A Figura 1 apresenta o modelo físico. VEICULO e MOTORISTA são cadastros; as demais tabelas registram eventos. A tabela central é VIAGEM: "
+    "sua coluna `periodo`, gerada como o intervalo [saída, chegada), recebe duas restrições de exclusão. Em MULTA, `motorista_id` é anulável de "
+    "propósito: multa sem condutor é um alerta, não um erro. Todas as regras ficam no SGBD (Tabela 1), na ordem de preferência: tipo ou "
+    "domínio, restrição declarativa e, só quando a regra depende de outra tabela, gatilho.")
+figura("evidencias/figuras/fig_der.png", 12.5, "Figura 1. Modelo físico (PK, UQ, FK; em itálico, colunas geradas; em destaque, restrições EXCLUDE; tracejado, identificação do condutor pelo gatilho).")
+leg_tab("Tabela 1. Regras de negócio, mecanismo e evidência.")
+tabela(["Regra", "Mecanismo", "Evidência"], [
+    ["R1. Veículo em uma viagem por vez", "`EXCLUDE (veiculo_id =, periodo &&)`", "T18; Fig. 3 e 4"],
+    ["R2. Motorista em um veículo por vez", "`EXCLUDE (motorista_id =, periodo &&)`", "T19"],
+    ["R3. CNH válida e de categoria compatível", "Gatilho `fn_viagem_valida`", "T26, T27; Fig. 3"],
+    ["R4. Odômetro nunca regride", "Gatilhos com `FOR UPDATE`", "T30; Fig. 4"],
+    ["R5. Abastecimento cabe no tanque, combustível compatível", "Gatilho `fn_abastecimento_valida`", "T31 a T33"],
+    ["R6. Veículo na oficina não viaja", "Gatilhos de manutenção e viagem", "T28, T29"],
+    ["R7. Valor, pontos e prazo seguem o CTB", "Colunas geradas e CHECK", "T09, T10, T21"],
+    ["R8. Condutor da multa sai do instante da infração", "Gatilho `fn_multa_identifica`", "T34, T35; Fig. 3"],
+    ["R9. Histórico não pode ser apagado", "`ON DELETE RESTRICT`", "T25"],
+], [6.4, 5.8, 3.2], sz=17)
+
+h2("4.2 Tipos de dados e testes")
+leg_tab("Tabela 2. Decisões sobre tipos de dados.")
+tabela(["Decisão", "Alternativa descartada", "Justificativa", "Teste"], [
+    ["`timestamptz` em horários", "`timestamp`; data e hora separadas", "Instante absoluto, comparável à hora da notificação", "T12"],
+    ["`numeric` em litros e valores", "`real` / `double`", "Aritmética exata para dinheiro e volume", "T05, T07"],
+    ["Domínios `placa_t` e `cpf_t`", "`varchar` livre", "Rejeitam placa fora do padrão e CPF inválido", "T01 a T04"],
+    ["ENUM `categoria_cnh` (B < C < D < E)", "Tabela de equivalências", "Habilitação vira comparação `>=`", "T11, T27"],
+    ["Colunas geradas (valor, pontos, prazo, período)", "Cálculo na aplicação", "Impossível divergir dos dados de origem", "T07 a T10"],
+], [4.4, 3.4, 5.0, 1.8], sz=17)
+par(f"A Tabela 2 resume as decisões de tipo, e a Figura 2 mostra a saída da bateria: {n_pass} de {len(TST)} testes aprovados ({cats['Tipos'][1]} de tipos, {cats['Restrições'][1]} de "
+    f"restrições e {cats['Gatilhos'][1]} de gatilhos). O domínio `placa_t` mostrou valor já no desenvolvimento: a placa fictícia `TSTC100`, escrita pelos "
+    "autores para um teste, foi recusada por não seguir nenhum padrão, erro que um `varchar` teria aceitado.")
+figura("evidencias/figuras/fig_psql_testes.png", 12.0, f"Figura 2. Saída do psql da bateria automatizada: {n_pass} de {len(TST)} testes aprovados.")
 
 h2("4.3 Restrições, gatilhos e concorrência")
-par("A restrição de exclusão é o núcleo da solução. Ela compara cada nova viagem com as existentes do mesmo veículo e recusa a gravação se os "
-    "intervalos se sobrepõem. O intervalo é semiaberto, [saída, chegada): uma viagem que começa exatamente quando a anterior termina é aceita (T20), "
-    "e uma viagem sem chegada registrada bloqueia o veículo até ser fechada. Como uma restrição CHECK só enxerga a própria linha, as regras que "
-    "dependem de outra tabela, como a validade da CNH, a capacidade do tanque e a situação do veículo, foram implementadas por gatilhos.")
-par("A Figura 4 mostra uma sessão real no `psql`: com a Strada TST1A00 em viagem com Ana das 8h às 12h, o banco recusa a tentativa de Beto usar o "
-    "mesmo carro às 10h, recusa Ana (CNH B) ao volante de um caminhão que exige CNH C e recusa um abastecimento de 60 L em um tanque de 50 L. Em "
-    "seguida chega a notificação de uma infração às 10h30: o gatilho encontra sozinho a viagem que contém aquele instante e preenche a condutora, "
-    "o valor de R$ 130,16, os 4 pontos e o prazo de indicação.")
-figura("evidencias/figuras/fig_psql_restricoes.png", 15.0, "Figura 4. Sessão no psql: sobreposição, categoria de CNH e tanque recusados; condutor da multa identificado automaticamente.")
-par(f"A carga dos dados sintéticos funcionou como um teste em escala: as {br(G['viagens'],0)} viagens, {br(G['abastecimentos'],0)} abastecimentos, "
-    f"{G['multas']} multas e {G['manutencoes']} manutenções foram aceitas com todas as restrições e gatilhos ativos. Só as viagens levaram "
-    f"{br(t_viagem/1000,1)} s, cerca de {br(t_viagem/G['viagens']*1000,0)} µs por linha, custo pago uma única vez na gravação.")
-par("O teste de concorrência trouxe o resultado mais instrutivo do trabalho. No primeiro cenário, duas sessões tentam gravar viagens sobrepostas do "
-    "mesmo veículo: a sessão B fica bloqueada até a sessão A confirmar e então recebe o erro 23P01; a restrição declarativa resolve a concorrência sem "
-    "nenhum código extra. No segundo cenário, a sessão A grava uma viagem que termina com 2.050 km, sem confirmar, e a sessão B grava a viagem seguinte "
-    "começando com 1.500 km. Na primeira versão do gatilho, B não enxergou a linha ainda não confirmada de A e o odômetro regressivo foi aceito "
-    "(Figura 5, parte superior). A correção foi travar a linha do veículo com `SELECT ... FOR UPDATE` no início do gatilho, o que obriga gravações do "
-    "mesmo veículo a acontecerem em fila. Repetido o teste, B esperou A terminar e foi recusada com a mensagem de odômetro regressivo (parte inferior). "
-    "A lição é que uma regra em gatilho só é tão segura quanto o controle de concorrência que a acompanha, ao passo que a restrição declarativa já "
-    "nasce segura.")
-figura("evidencias/figuras/fig_concorrencia.png", 15.0, "Figura 5. Teste com duas sessões simultâneas: regressão de odômetro aceita antes da correção e recusada depois.")
+par("A restrição de exclusão recusa qualquer viagem cujo intervalo se sobreponha a outra do mesmo veículo ou motorista. O intervalo é semiaberto, "
+    "então viagens encostadas são aceitas (T20). Na sessão da Figura 3, com a Strada TST1A00 em viagem com Ana das 8h às 12h, o banco recusa Beto no mesmo carro às "
+    "10h, Ana (CNH B) em um caminhão que exige CNH C e 60 L em um tanque de 50 L; depois, ao receber uma infração das 10h30, o gatilho encontra a "
+    "viagem e preenche a condutora, o valor (R$ 130,16), os pontos e o prazo de indicação.")
+figura("evidencias/figuras/fig_psql_restricoes.png", 12.0, "Figura 3. Sessão no psql: sobreposição, categoria e tanque recusados; condutor da multa identificado.")
+par(f"A carga de {br(G['viagens'],0)} viagens com todas as regras ativas levou cerca de {br(t_viagem/G['viagens']*1000,0)} µs por "
+    "linha. O teste de concorrência foi o mais instrutivo. Com duas sessões gravando viagens sobrepostas, a sessão B ficou bloqueada até A confirmar e recebeu o "
+    "erro 23P01: a restrição declarativa resolve a concorrência sozinha. Já quando A gravou, sem confirmar, uma viagem terminando em 2.050 km e B "
+    "gravou a seguinte começando em 1.500 km, a primeira versão do gatilho aceitou a regressão, porque B não enxerga dados ainda não confirmados "
+    "(Figura 4). A correção, travar a linha do veículo com `SELECT ... FOR UPDATE`, põe em fila as gravações do mesmo veículo; repetido o teste, B "
+    "esperou e foi recusada. Regra em gatilho exige controle de concorrência; a declarativa já nasce segura.")
+figura("evidencias/figuras/fig_concorrencia.png", 12.0, "Figura 4. Duas sessões simultâneas: odômetro regressivo aceito antes da correção e recusado depois.")
 
 h2("4.4 Índices")
-par("Foram avaliadas cinco consultas. A Tabela 4 apresenta o plano escolhido pelo otimizador, a mediana do tempo de execução e o número de "
-    "blocos de 8 kB lidos; a Figura 6 compara os tempos em escala logarítmica.")
-nomes = {"E1": "Condutor de uma multa", "E2": "Condutor de todas as multas (junção)", "E3": "Km de um veículo no mês",
-         "E4": "Litros de um veículo em 90 dias", "E5": "Multas abertas a vencer em 10 dias"}
+nomes = {"E1": "Condutor de uma multa", "E2": "Condutor de todas as multas", "E3": "Km de um veículo no mês",
+         "E4": "Litros de um veículo (90 dias)", "E5": "Multas abertas a vencer"}
 planos = {"Seq Scan": "Varredura sequencial", "Bitmap Heap Scan": "Bitmap no índice", "Index Scan": "Busca no índice",
-          "Gather": "Hash join paralelo", "Nested Loop": "Laço com busca no índice", "Aggregate": None}
+          "Gather": "Hash join paralelo", "Nested Loop": "Laço com busca no índice"}
 def plano_txt(r):
     nos = [n.split(" [")[0] for n in r["nos"] if not n.startswith("Aggregate")]
     return planos.get(nos[0], nos[0])
@@ -291,84 +241,55 @@ for k in ["E1", "E2", "E3", "E4", "E5"]:
     for c, rr in E[k].items():
         cen = {"Sem": "Sem índice", "B-tree": "B-tree composto", "GiST": "GiST (EXCLUDE)", "Índice": "Índice parcial"}[c]
         linhas.append([f"{k}. {nomes[k]}" if c == "Sem" else "", cen, plano_txt(rr), br(rr["mediana_ms"], 3), br(rr["buffers"], 0)])
-leg_tab(f"Tabela 4. Efeito dos índices (mediana de {B['rodadas']} execuções, PostgreSQL 16.15).")
-tabela(["Consulta", "Cenário", "Plano", "Mediana (ms)", "Blocos"], linhas, [4.6, 3.0, 3.6, 2.1, 1.6],
-       alinh=["left", "left", "left", "right", "right"])
-figura("evidencias/figuras/fig_benchmark.png", 14.0, "Figura 6. Tempo de execução por consulta e cenário (escala logarítmica).")
-par(f"Em E1, a pergunta \"quem dirigia o veículo 55 às 08h29 de 12/11/2026?\" levou {br(m('E1','Sem'),3)} ms sem índice, varrendo as "
-    f"{br(G['viagens'],0)} viagens; com o B-tree composto, {br(m('E1','B-tree'),3)} ms, porque o índice localiza as cerca de 1.640 viagens do veículo, mas o "
-    f"período ainda precisa ser conferido linha a linha; com o GiST, {br(m('E1','GiST'),3)} ms e 6 blocos lidos, pois o índice responde exatamente ao par "
-    f"\"mesmo veículo e período que contém o instante\" (Figura 7). O ganho foi de cerca de {br(m('E1','Sem')/m('E1','GiST'),0)} vezes, e esse índice não "
-    f"precisou ser criado à parte: ele é o mesmo que a restrição de exclusão cria para garantir a integridade. A decisão de integridade trouxe o desempenho "
-    f"de brinde.")
-figura("evidencias/figuras/fig_psql_plano_e1.png", 15.0, "Figura 7. Planos de execução de E1 sem índice (varredura de 98.427 linhas) e com o GiST da restrição EXCLUDE.")
-par(f"E2 mostra que um índice só ajuda quando o otimizador consegue usá-lo para aquele predicado. Com o B-tree, o plano continuou sendo um hash join "
-    f"paralelo com varredura completa ({br(m('E2','B-tree'),1)} ms contra {br(m('E2','Sem'),1)} ms), porque o índice não cobre a condição de período. Com o "
-    f"GiST, o otimizador passou a um laço que busca no índice para cada multa e o tempo caiu para {br(m('E2','GiST'),1)} ms "
-    f"({br(m('E2','Sem')/m('E2','GiST'),1)} vezes menos), mesmo lendo mais blocos. Em E3 e E4, o B-tree composto com a coluna de igualdade "
-    f"(`veiculo_id`) antes da coluna de faixa (data), como recomenda Winand [8], reduziu os tempos em {br(m('E3','Sem')/m('E3','B-tree'),0)} e "
-    f"{br(m('E4','Sem')/m('E4','B-tree'),0)} vezes. Em E5, o índice parcial ocupa {kb('idx_multa_aberta_prazo')} por indexar apenas as multas abertas; "
-    f"com {G['multas']} multas o ganho absoluto é pequeno ({br(m('E5','Sem'),3)} para {br(m('E5','Índice'),3)} ms) e só se torna relevante com o crescimento "
-    f"da tabela, mas foi mantido porque seu custo é mínimo.")
-par(f"Índices têm preço. Inserir os {br(G['abastecimentos'],0)} abastecimentos em uma tabela sem índice levou {br(esc_sem,1)} ms; com um B-tree composto, "
-    f"{br(esc_com,1)} ms ({br(esc_com/esc_sem,1)} vezes mais). Os dois índices GiST de VIAGEM somam {br((tam['ex_viagem_veiculo']+tam['ex_viagem_motorista'])/1024/1024,1)} MB, "
-    f"ante 12 MB da própria tabela. Como a frota grava poucas centenas de linhas por dia e consulta o histórico com frequência, o custo compensa; "
-    f"por isso mesmo, só foram criados índices ligados a uma consulta medida.")
+leg_tab(f"Tabela 3. Efeito dos índices (mediana de {B['rodadas']} execuções; blocos de 8 kB lidos).")
+tabela(["Consulta", "Cenário", "Plano", "Mediana (ms)", "Blocos"], linhas, [4.4, 3.0, 3.7, 2.2, 1.5],
+       alinh=["left", "left", "left", "right", "right"], sz=17)
+par(f"A Tabela 3 resume as medições. Em E1 (\"quem dirigia o veículo 55 às 08h29 de 12/11/2026?\"), a varredura das {br(G['viagens'],0)} viagens levou {br(m('E1','Sem'),3)} ms; o "
+    f"B-tree composto, {br(m('E1','B-tree'),3)} ms, pois localiza as cerca de 1.640 viagens do veículo, mas confere o período linha a linha; o GiST, "
+    f"{br(m('E1','GiST'),3)} ms e 6 blocos, pois responde exatamente ao par \"mesmo veículo e período que contém o instante\" (Figura 5), um ganho de "
+    f"cerca de {br(m('E1','Sem')/m('E1','GiST'),0)} vezes. Esse índice é o mesmo que a restrição de exclusão cria para garantir a integridade: o "
+    f"desempenho veio de brinde. Em E2, o B-tree não mudou o plano (hash join, {br(m('E2','B-tree'),1)} ms contra {br(m('E2','Sem'),1)} ms), porque não "
+    f"cobre a condição de período; com o GiST, o otimizador passou a buscar no índice para cada multa ({br(m('E2','GiST'),1)} ms).")
+figura("evidencias/figuras/fig_psql_plano_e1.png", 12.0, "Figura 5. Planos de E1: varredura de 98.427 linhas sem índice e busca no GiST da restrição EXCLUDE.")
+par(f"Em E3 e E4, o B-tree com a coluna de igualdade (`veiculo_id`) antes da de faixa (data), como recomenda Winand [8], reduziu os tempos em "
+    f"{br(m('E3','Sem')/m('E3','B-tree'),0)} e {br(m('E4','Sem')/m('E4','B-tree'),0)} vezes. O índice parcial de E5 ocupa {kb('idx_multa_aberta_prazo')}, "
+    f"pois indexa só as multas abertas. Índices têm preço: inserir {br(G['abastecimentos'],0)} linhas levou {br(esc_sem,1)} ms sem índice e "
+    f"{br(esc_com,1)} ms com um B-tree ({br(esc_com/esc_sem,1)} vezes mais), e os dois GiST somam "
+    f"{br((tam['ex_viagem_veiculo']+tam['ex_viagem_motorista'])/1024/1024,1)} MB. Como a frota grava pouco e consulta muito, o custo compensa.")
 
 h2("4.5 Consultas e solução do problema")
-par(f"A consulta de resumo da identificação (Figura 8, parte superior) mostra que, das {G['multas']} multas da base, 746 (94,8%) tiveram o condutor "
-    f"identificado automaticamente. Se essas multas não fossem indicadas no prazo, a empresa receberia multas por não identificação que somariam até "
-    f"R$ 292.172,04, o dobro do valor original de cada uma. As {G['multas_fora_de_viagem']} multas restantes (R$ 8.552,21, que podem gerar outros R$ 17.104,42 em "
-    f"multas por não identificação) ocorreram todas entre 22h e 3h, fora de qualquer viagem registrada: são indício de uso do veículo fora do expediente ou de clonagem de placa e "
-    f"vão para uma fila de investigação, em vez de ficarem esquecidas até o prazo vencer. Para a empresa, a identificação de todas as multas leva "
-    f"{br(m('E2','GiST'),1)} ms (E2).")
-par("A consulta de consumo compara o rendimento em km/L de cada veículo nos últimos seis meses com o histórico do próprio veículo (Figura 8, "
-    "parte inferior). Os três veículos com alerta são exatamente os três em que o consumo foi inflado no gerador. A variação medida, de −14,1% a "
-    "−15,0%, é menor que os 35% simulados porque o gerador limita cada abastecimento à capacidade do tanque. Entre os demais 57 veículos, a maior "
-    "queda foi de −3,1%, o que motivou o limiar de alerta de 10%.")
-figura("evidencias/figuras/fig_psql_consultas.png", 15.0, "Figura 8. Saída do psql: resumo da identificação de condutores e alerta de queda de rendimento.")
-par("A Tabela 5 confronta as consultas com o gabarito das anomalias plantadas. O único caso em que a contagem detectada difere da plantada "
-    "é explicado pela própria regra: o quarto veículo sem revisão rodou 9.349 km desde a última preventiva, abaixo do intervalo de 10.000 km, e "
-    "portanto ainda não está vencido. A consulta acertou ao não listá-lo.")
-leg_tab("Tabela 5. Validação das consultas contra as anomalias plantadas.")
+par(f"A Figura 6 mostra duas consultas gerenciais. Das {G['multas']} multas, 746 (94,8%) tiveram o condutor identificado automaticamente; sem "
+    f"indicação no prazo, elas gerariam até R$ 292.172,04 em multas por não identificação. As {G['multas_fora_de_viagem']} restantes ocorreram "
+    f"todas entre 22h e 3h, fora de qualquer viagem: indício de uso fora do expediente ou de clonagem de placa, que vai para uma fila de investigação. "
+    f"Identificar todas leva {br(m('E2','GiST'),1)} ms. A consulta de consumo compara o km/L dos últimos seis meses com o histórico do próprio veículo: "
+    "os três alertas são exatamente os veículos plantados (queda de 14,1% a 15,0%, menor que os 35% simulados porque o gerador limita cada "
+    "abastecimento ao tanque); nos demais, a maior queda foi de 3,1%, o que motivou o limiar de 10%. A Tabela 4 confronta as consultas com o gabarito.")
+figura("evidencias/figuras/fig_psql_consultas.png", 12.0, "Figura 6. Saída do psql: identificação de condutores e alerta de queda de rendimento.")
+leg_tab("Tabela 4. Validação das consultas contra as anomalias plantadas.")
 pl_c = ", ".join(G["placas_consumo_suspeito"])
 tabela(["Anomalia plantada", "Plantado", "Detectado", "Avaliação"], [
-    ["Multas em horário sem viagem", f"{G['multas_fora_de_viagem']} multas", f"{G['multas_fora_de_viagem']} multas sem condutor", "Detecção exata"],
-    ["Consumo 35% maior desde 01/05/2026", f"3 veículos ({pl_c})", "Os mesmos 3, com queda de 14,1% a 15,0%", "Detecção exata, sem falso positivo"],
-    ["Sem revisão preventiva desde 01/09/2026", "4 veículos", "3 veículos com revisão vencida", "Correto: o 4º ainda não atingiu o intervalo"],
-], [4.4, 3.4, 4.2, 3.4])
-par("As demais consultas completam o painel gerencial. O ranking de pontuação dos últimos 12 meses mostra o motorista com mais pontos somando "
-    "40 pontos em 6 multas, informação útil para treinamento e para evitar a suspensão da habilitação. O custo por quilômetro, que soma combustível, "
-    "manutenção e multas, aponta os caminhões Accelo 1017 como os mais caros da frota, com até R$ 1,59 por km, subsídio para decisões de renovação.")
-
+    ["Multas em horário sem viagem", f"{G['multas_fora_de_viagem']} multas", f"{G['multas_fora_de_viagem']} sem condutor", "Exata"],
+    ["Consumo 35% maior", f"3 veículos ({pl_c})", "Os mesmos 3", "Exata, sem falso positivo"],
+    ["Sem revisão desde 01/09/2026", "4 veículos", "3 com revisão vencida", "Correta: o 4º rodou 9.349 km, abaixo do intervalo de 10.000 km"],
+], [3.8, 3.8, 3.2, 4.6], sz=17)
 # ---------------------------------------------------------------- 5
 h1("5. Conclusão")
-par("Este trabalho projetou, implementou e avaliou um banco de dados para a gestão de frota de uma empresa, com foco em responder de forma "
-    "inequívoca quem dirigia cada veículo em cada instante. A combinação de tipos adequados, domínios, restrições declarativas, restrições de "
-    "exclusão sobre intervalos de tempo e gatilhos impediu, nos testes, todos os registros inconsistentes considerados, e os 35 testes "
-    "automatizados passaram. A principal contribuição é mostrar que a restrição de exclusão resolve dois problemas de uma vez: garante que um "
-    f"veículo e um motorista nunca apareçam em duas viagens simultâneas e cria o índice que reduz a identificação de um condutor para "
-    f"{br(m('E1','GiST'),3)} ms. Com isso, 94,8% das multas da base tiveram o condutor identificado automaticamente, e as demais formaram uma "
-    "lista objetiva de casos suspeitos.")
-par("O trabalho tem limitações. Os dados são sintéticos e as anomalias foram plantadas pelos próprios autores, o que torna a validação das "
-    "consultas parcialmente circular; o limiar de 10% para o alerta de consumo foi calibrado nesses mesmos dados e precisaria ser recalibrado com "
-    "dados reais. As medições foram feitas em uma única máquina, com cache aquecido; em rodadas diferentes a mediana de E1 sem índice variou entre "
-    "cerca de 10 e 17 ms, embora a ordem de grandeza das diferenças tenha se mantido. A trava por veículo no gatilho coloca em fila as gravações do "
-    "mesmo veículo, o que é adequado ao volume de uma frota, mas não foi medido sob carga intensa. Por fim, os valores de multa por não "
-    "identificação são um limite superior de exposição: o banco identifica o condutor, mas a indicação ao órgão de trânsito continua sendo um ato "
-    "da empresa.")
-par("Como trabalhos futuros, sugere-se: (i) uma interface móvel para o diário de bordo, que reduza a digitação; (ii) integração com rastreadores "
-    "GPS, para que as viagens sejam registradas automaticamente; (iii) um alerta diário das multas com prazo de indicação próximo; (iv) segurança "
-    "em nível de linha, para que cada motorista veja apenas os próprios registros; e (v) validação com dados reais e anonimizados de uma empresa.")
+par(f"Este trabalho projetou, implementou e avaliou um banco de dados de frota que responde de forma inequívoca quem dirigia cada veículo em cada "
+    f"instante. Os {len(TST)} testes passaram, e a principal contribuição é mostrar que a restrição de exclusão resolve dois problemas de uma vez: "
+    f"impede viagens simultâneas do mesmo veículo ou motorista e cria o índice que reduz a identificação de um condutor a {br(m('E1','GiST'),3)} ms. "
+    "Com isso, 94,8% das multas tiveram o condutor identificado automaticamente, e as demais formaram uma lista objetiva de casos suspeitos.")
+par("Como limitações, os dados são sintéticos e as anomalias foram plantadas pelos autores, o que torna a validação parcialmente circular; "
+    "as medições usaram uma única máquina (a mediana de E1 sem índice variou entre cerca de 10 e 17 ms em rodadas diferentes); e a trava por "
+    "veículo não foi medida sob carga intensa. Como trabalhos futuros, sugerem-se integração com rastreadores GPS, alertas de prazos de "
+    "indicação e validação com dados reais anonimizados.")
 
 # ---------------------------------------------------------------- IA
 h1("Declaração de Uso de Inteligência Artificial")
 par("Em conformidade com a Portaria CNPq nº 2.664/2026 e o Art. 12º do Manual de Normas de TCC, os autores declaram que utilizaram a ferramenta de "
-    "IA generativa Claude (Anthropic, modelo Claude Opus 5.5) nas seguintes etapas: (i) apoio à modelagem do banco de dados e à definição das regras "
-    "de negócio; (ii) geração e revisão do código-fonte SQL e Python (esquema, gatilhos, gerador de dados sintéticos, bateria de testes, medição de "
-    "índices e teste de concorrência); (iii) execução dos testes e geração das figuras a partir dos registros produzidos; e (iv) redação preliminar "
-    "do texto, incluindo a tradução do Resumo para o inglês. Todos os resultados reportados foram obtidos pela execução real dos scripts disponíveis "
-    "no repositório. Os autores revisaram integralmente o código, os resultados e o texto, e assumem total responsabilidade pelo conteúdo do trabalho.")
+    "IA generativa Claude (Anthropic, modelo Claude Opus 5.5) nas etapas de: (i) apoio à modelagem e à definição das regras de negócio; (ii) geração "
+    "e revisão do código-fonte SQL e Python; (iii) execução dos testes e geração das figuras a partir dos registros produzidos; e (iv) redação "
+    "preliminar do texto e tradução do Resumo. Todos os resultados foram obtidos pela execução real dos scripts do repositório. Os autores "
+    "revisaram integralmente o código, os resultados e o texto, e assumem total responsabilidade pelo conteúdo.")
 
 # ---------------------------------------------------------------- Referências
 h1("Referências")
