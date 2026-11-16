@@ -176,7 +176,7 @@ par("No domínio de frotas, Pereira [9] desenvolveu um sistema de gestão de fro
 h1("3. Metodologia")
 par("O banco foi implementado em PostgreSQL 16.15 sobre Ubuntu 24.04. Os scripts SQL foram executados pelo cliente `psql`; a geração de dados e a "
     "automação das medições usaram Python 3 com a biblioteca psycopg2; os diagramas foram gerados com Graphviz. Todo o material está no repositório "
-    "do grupo ([link do repositório no GitHub]), e o script `executar_tudo.sh` recria o banco do zero, carrega os dados e executa todos os testes, "
+    "do grupo (https://github.com/barretoarielboop/Frota_Empresa_Banco_Dados), e o script `executar_tudo.sh` recria o banco do zero, carrega os dados e executa todos os testes, "
     "o que permite reproduzir cada número deste artigo.")
 par("O trabalho seguiu seis etapas. **(1) Regras de negócio:** a partir do problema, foram levantadas nove regras (Tabela 1, Seção 4). "
     "**(2) Modelagem:** modelo conceitual, lógico e físico, com as decisões de tipo registradas na Tabela 2. **(3) Dados sintéticos:** como não há acesso "

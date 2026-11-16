@@ -3,5 +3,5 @@ dados/*.csv
 # artefatos locais de renderização do artigo
 artigo/*.pdf
 artigo/*.jpg
-artigo/*.docx
+
 __pycache__/

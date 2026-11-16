@@ -1,5 +1,7 @@
 # Frota de Empresa — Projeto de Banco de Dados (Tema 28)
 
+Artigo: `artigo/Artigo_Frota_Empresa_Tema28.docx` (modelo SBC).
+
 Banco de dados em **PostgreSQL 16** para gestão de frota empresarial: veículos, motoristas, viagens,
 abastecimentos, multas e manutenções. O foco é responder, sem ambiguidade, **quem estava dirigindo
 cada veículo em cada instante**. A notificação de multa chega com placa e horário, e a empresa tem
