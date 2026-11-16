@@ -318,8 +318,8 @@ par(f"Índices têm preço. Inserir os {br(G['abastecimentos'],0)} abastecimento
 h2("4.5 Consultas e solução do problema")
 par(f"A consulta de resumo da identificação (Figura 8, parte superior) mostra que, das {G['multas']} multas da base, 746 (94,8%) tiveram o condutor "
     f"identificado automaticamente. Se essas multas não fossem indicadas no prazo, a empresa receberia multas por não identificação que somariam até "
-    f"R$ 292.172,04, o dobro do valor original de cada uma. As {G['multas_fora_de_viagem']} multas restantes, que representam R$ 17.104,42 em risco, "
-    f"ocorreram todas entre 22h e 2h, fora de qualquer viagem registrada: são indício de uso do veículo fora do expediente ou de clonagem de placa e "
+    f"R$ 292.172,04, o dobro do valor original de cada uma. As {G['multas_fora_de_viagem']} multas restantes (R$ 8.552,21, que podem gerar outros R$ 17.104,42 em "
+    f"multas por não identificação) ocorreram todas entre 22h e 3h, fora de qualquer viagem registrada: são indício de uso do veículo fora do expediente ou de clonagem de placa e "
     f"vão para uma fila de investigação, em vez de ficarem esquecidas até o prazo vencer. Para a empresa, a identificação de todas as multas leva "
     f"{br(m('E2','GiST'),1)} ms (E2).")
 par("A consulta de consumo compara o rendimento em km/L de cada veículo nos últimos seis meses com o histórico do próprio veículo (Figura 8, "
