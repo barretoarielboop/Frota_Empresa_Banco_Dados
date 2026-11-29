@@ -173,9 +173,14 @@ def gerar(semente: int = 28, escala: float = 1.0) -> dict:
         mot = tit[0] if tit else rng.choice(aptos)
         # ida e volta a partir de Aracaju
         destino, dist = rng.choice(list(DESTINOS[c["raio"]].items()))
+        t = t.replace(second=0, microsecond=0)
+        # ida e volta precisam terminar antes do fim da simulação
+        if t + timedelta(hours=2 * dist / 50 + 14) >= fim:
+            continue
         for perna, (orig, dest) in enumerate([("Aracaju", destino), (destino, "Aracaju")]):
             d = int(dist * rng.uniform(0.98, 1.06))
             dur = timedelta(minutes=int(d / rng.uniform(55, 68) * 60) + rng.randint(20, 60) + (d // 250) * 40)
+            t = t.replace(second=0, microsecond=0)
             carga = int(c["carga"] * (rng.uniform(0.55, 1.0) if perna == 0 else rng.uniform(0.0, 0.6)))
             km_s = st["km"]; st["km"] += d
             viagens.append(dict(c=cid, m=mot["id"], saida=t, chegada=t + dur, km_s=km_s, km_c=st["km"],
@@ -186,7 +191,7 @@ def gerar(semente: int = 28, escala: float = 1.0) -> dict:
             st["diesel"] += d / kml
             t = t + dur
             if st["diesel"] > c["tanque"] * rng.uniform(0.55, 0.75):
-                ah = t + timedelta(minutes=rng.randint(5, 20))
+                ah = (t + timedelta(minutes=rng.randint(5, 20))).replace(second=0, microsecond=0)
                 litros = round(min(st["diesel"], c["tanque"]), 2)
                 abastecimentos.append(dict(c=cid, m=mot["id"], dh=ah, comb="diesel_s10" if rng.random() < 0.9 else "diesel_s500",
                                            litros=litros, preco=_preco(rng, ah), km=st["km"], posto=rng.choice(POSTOS)))
@@ -197,7 +202,7 @@ def gerar(semente: int = 28, escala: float = 1.0) -> dict:
                 st["diesel"] = 0.0
                 t = ah + timedelta(minutes=25)
             # descanso no destino (longa distância) ou intervalo curto (regional)
-            t = t + (timedelta(hours=rng.uniform(8, 11)) if d > 400 else timedelta(minutes=rng.randint(30, 120)))
+            t = t + (timedelta(minutes=rng.randint(480, 660)) if d > 400 else timedelta(minutes=rng.randint(30, 120)))
         livre_mot[mot["id"]] = t + timedelta(hours=rng.uniform(0.5, 3) if dist < 300 else rng.uniform(10, 14))
         heapq.heappush(fila, (t + timedelta(minutes=rng.randint(30, 240)), cid))
 
@@ -205,9 +210,9 @@ def gerar(semente: int = 28, escala: float = 1.0) -> dict:
     andamento = []
     for c in rng.sample([c for c in caminhoes if est[c["id"]]["oficina_ate"] is None], min(3, len(caminhoes))):
         ult = max((v for v in viagens if v["c"] == c["id"]), key=lambda v: v["saida"], default=None)
-        ini = max(FIM - timedelta(hours=rng.randint(2, 10)), (ult["chegada"] + timedelta(hours=1)) if ult else FIM)
+        ini = (FIM - timedelta(hours=rng.randint(2, 10))).replace(minute=0)
         aptos = [m for m in motoristas if ordem[m["cat"]] >= ordem[c["cat"]] and livre_mot[m["id"]] <= ini and m["desligado"] is None]
-        if ult and ult["chegada"] < ini and aptos and not any(m["c"] == c["id"] and m["sai"] is None for m in manutencoes):
+        if ult and ult["chegada"] + timedelta(hours=1) <= ini and aptos and not any(m["c"] == c["id"] and m["sai"] is None for m in manutencoes):
             m = aptos[0]
             livre_mot[m["id"]] = datetime(9999, 1, 1)
             andamento.append(dict(c=c["id"], m=m["id"], saida=ini, chegada=None, km_s=est[c["id"]]["km"], km_c=None,

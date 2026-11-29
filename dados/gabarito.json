@@ -1,12 +1,12 @@
 {
   "caminhoes": 40,
   "motoristas": 70,
-  "viagens": 87764,
+  "viagens": 88102,
   "viagens_em_andamento": 2,
-  "abastecimentos": 28416,
-  "multas": 877,
-  "manutencoes": 1191,
-  "multas_fora_de_viagem": 50,
+  "abastecimentos": 28386,
+  "multas": 881,
+  "manutencoes": 1172,
+  "multas_fora_de_viagem": 52,
   "placas_consumo_suspeito": [
     "QMR7S54",
     "RIM8J92",
