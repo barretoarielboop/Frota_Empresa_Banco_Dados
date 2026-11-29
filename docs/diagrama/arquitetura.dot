@@ -1,0 +1,17 @@
+digraph ARQ {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.3, ranksep=0.55, pad=0.15, bgcolor="white", compound=true];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#4a5263", fillcolor="#f4f5f7", margin="0.18,0.1"];
+  edge  [color="#4a5263", arrowsize=0.8, penwidth=1.3, fontname="DejaVu Sans", fontsize=9];
+  nav [label="Navegador\n(HTML + CSS + JS)\nPainel · Cadastros · Relatórios\nBotão \"Executar teste\"", fillcolor="#e8eefc"];
+  subgraph cluster_api { label="API — Python / FastAPI"; fontsize=11; style="rounded"; color="#1d4ed8";
+    rotas [label="Rotas REST\n/api/viagens, /api/multas…\nerros do MySQL → mensagem legível", fillcolor="#e8eefc"];
+    robo  [label="Robô de testes\nintegridade · concorrência\ncarga · índices → nota 0–100", fillcolor="#fff1e8", color="#c2410c"]; }
+  subgraph cluster_db { label="MySQL 8.0"; fontsize=11; style="rounded"; color="#c2410c";
+    frota [label="banco frota\n6 tabelas + histórico do robô\nCHECK · FK · colunas geradas\ngatilhos com FOR UPDATE · visões · índices", fillcolor="#fdeee3"];
+    teste [label="banco frota_teste\nrecriado a cada execução\n(dados sintéticos)", fillcolor="#f4f5f7"]; }
+  nav -> rotas [label=" JSON"];
+  nav -> robo [label=" inicia /\n acompanha"];
+  rotas -> frota [label=" SQL"];
+  robo -> teste [label=" SQL em paralelo\n (até 50 conexões)", color="#c2410c"];
+  robo -> frota [label=" só o relatório", style=dashed];
+}

@@ -50,6 +50,7 @@ Além disso, ninguém confere o diesel contra a quilometragem e as revisões fic
    ```
    uvicorn app.main:app
    ```
+   (se o Windows disser que `uvicorn` não foi encontrado, use `python -m uvicorn app.main:app`)
    e abrir **http://localhost:8000** no navegador. A documentação da API fica em
    http://localhost:8000/docs.
 
