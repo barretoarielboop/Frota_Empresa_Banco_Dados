@@ -1,0 +1,697 @@
+{
+ "intensidade": "medio",
+ "nota": 100,
+ "status": "verde",
+ "duracao_s": 32.1,
+ "banco_testado": "frota_teste",
+ "banco_de_teste": {
+  "caminhoes": 33,
+  "motoristas": 56,
+  "viagens": 28905,
+  "abastecimentos": 9406,
+  "multas": 289,
+  "manutencoes": 387,
+  "segundos": 8.5
+ },
+ "pesos": {
+  "Integridade": 35,
+  "Concorrência": 25,
+  "Carga": 25,
+  "Consultas e índices": 15
+ },
+ "etapas": [
+  {
+   "nome": "Integridade",
+   "nota": 100,
+   "status": "verde",
+   "resumo": {
+    "casos": 45,
+    "aprovados": 45,
+    "reprovados": 0
+   },
+   "detalhes": [
+    {
+     "categoria": "Tipos",
+     "descricao": "Placa fora do padrão (AB12345) recusada",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_placa' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Placa em minúsculas recusada",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_placa' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Placa Mercosul (RIO2A18) aceita",
+     "esperado": "aceito",
+     "obtido": "aceito",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "RENAVAM com letras recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_renavam' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Ano de fabricação 1980 recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_ano' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Tanque de 0 L recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_tanque' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Carga máxima de 80 t recusada",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_caminhao_carga' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Tipo de caminhão inexistente recusado (ENUM)",
+     "esperado": "erro 1265",
+     "obtido": "erro 1265",
+     "mensagem": "Data truncated for column 'tipo' at row 1",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "CPF com dígito verificador errado recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "CPF inválido: dígitos verificadores não conferem",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "CPF com 11 dígitos iguais recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "CPF inválido: dígitos verificadores não conferem",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Combustível inexistente recusado (ENUM)",
+     "esperado": "erro 1265",
+     "obtido": "erro 1265",
+     "mensagem": "Data truncated for column 'combustivel' at row 1",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Valor total do abastecimento calculado (200 L × 6,199)",
+     "esperado": "aceito = 1239.80",
+     "obtido": "aceito = 1239.80",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Litros arredondados para 2 casas (150,456 → 150,46)",
+     "esperado": "aceito = 150.46",
+     "obtido": "aceito = 150.46",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Tipos",
+     "descricao": "Coluna calculada não aceita valor manual",
+     "esperado": "erro 3105",
+     "obtido": "erro 3105",
+     "mensagem": "The value specified for generated column 'valor_total' in table 'abastecimento' is not allowed.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Placa duplicada recusada (UNIQUE)",
+     "esperado": "erro 1062",
+     "obtido": "erro 1062",
+     "mensagem": "Duplicate entry 'RBT1A11' for key 'caminhao.uq_caminhao_placa'",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Auto de infração duplicado recusado (UNIQUE)",
+     "esperado": "erro 1062",
+     "obtido": "erro 1062",
+     "mensagem": "Duplicate entry 'RB0001' for key 'multa.uq_multa_auto'",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Viagem com caminhão inexistente recusada (FK)",
+     "esperado": "erro 1452",
+     "obtido": "erro 1452",
+     "mensagem": "Cannot add or update a child row: a foreign key constraint fails (`frota_teste`.`viagem`, CONSTRAINT `fk_viagem_caminhao` FOREIGN KEY (`caminhao_id`) REFERENCES `caminhao` (`caminhao_id`) ON DELETE RESTRICT)",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Viagem sem motorista recusada (NOT NULL)",
+     "esperado": "erro 1048",
+     "obtido": "erro 1048",
+     "mensagem": "Column 'motorista_id' cannot be null",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Chegada antes da saída recusada (CHECK)",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_viagem_tempo' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Km de chegada menor que o de saída recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_viagem_km' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Encerrar viagem sem km de chegada recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_viagem_fechamento' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Excluir motorista com viagens recusado (RESTRICT)",
+     "esperado": "erro 1451",
+     "obtido": "erro 1451",
+     "mensagem": "Cannot delete or update a parent row: a foreign key constraint fails (`frota_teste`.`viagem`, CONSTRAINT `fk_viagem_motorista` FOREIGN KEY (`motorista_id`) REFERENCES `motorista` (`motorista_id`) ON DELETE RESTRICT)",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Fator multiplicador em infração leve recusado",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_multa_fator' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Notificação anterior à infração recusada",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_multa_notif' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Restrições",
+     "descricao": "Multa 'indicada' sem condutor recusada",
+     "esperado": "erro 3819",
+     "obtido": "erro 3819",
+     "mensagem": "Check constraint 'ck_multa_indicada' is violated.",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Caminhão em duas viagens sobrepostas recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Caminhão RBT1A11 já está em viagem nesse período",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Motorista em dois caminhões ao mesmo tempo recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "O motorista José Robô já está em outra viagem nesse período",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Viagem que começa quando a anterior termina aceita",
+     "esperado": "aceito",
+     "obtido": "aceito",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Viagem em andamento bloqueia o caminhão",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Caminhão RBT2B22 já está em viagem nesse período",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Motorista com CNH vencida recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "CNH de Antônio Vencido vencida em 01/11/2026",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "CNH C em cavalo mecânico (exige E) recusada",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "CNH categoria C de Márcia Robô não habilita o caminhão RBT3C33 (exige categoria E)",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Carga acima da capacidade recusada (20 t em truck de 14 t)",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Carga de 20000 kg excede a capacidade de 14000 kg do caminhão RBT2B22",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Odômetro regressivo entre viagens recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Odômetro regressivo no caminhão RBT1A11: saída com 900 km, mas a viagem anterior terminou com 1300 km",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Caminhão na oficina muda de situação",
+     "esperado": "aceito = em_manutencao",
+     "obtido": "aceito = em_manutencao",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Caminhão na oficina não sai em viagem",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Caminhão RBT4D44 indisponível (situação: em_manutencao)",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Duas manutenções no mesmo período recusadas",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Caminhão RBT2B22 já tem manutenção registrada nesse período",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Abastecimento maior que o tanque recusado (400 L em 300 L)",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Abastecimento de 400.00 L excede o tanque de 300.0 L do caminhão RBT2B22",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "ARLA 32 acima de 100 L recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "ARLA 32: máximo de 100 L por abastecimento",
+     "passou": true
+    },
+    {
+     "categoria": "Gatilhos",
+     "descricao": "Odômetro regressivo no abastecimento recusado",
+     "esperado": "erro 1644",
+     "obtido": "erro 1644",
+     "mensagem": "Odômetro regressivo no abastecimento do caminhão RBT2B22: 4000 km < 5000 km",
+     "passou": true
+    },
+    {
+     "categoria": "Multas",
+     "descricao": "Condutor identificado pela viagem (10h30 → José Robô)",
+     "esperado": "aceito = José Robô",
+     "obtido": "aceito = José Robô",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Multas",
+     "descricao": "Infração no instante da chegada vai para a viagem seguinte",
+     "esperado": "aceito = Carlos Robô",
+     "obtido": "aceito = Carlos Robô",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Multas",
+     "descricao": "Infração fora de viagem fica sem condutor (alerta)",
+     "esperado": "aceito = NULL",
+     "obtido": "aceito = NULL",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Multas",
+     "descricao": "Gravíssima com fator 3: R$ 880,41 e 7 pontos",
+     "esperado": "aceito = 880.41/7",
+     "obtido": "aceito = 880.41/7",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Multas",
+     "descricao": "Prazo de indicação = notificação + 30 dias",
+     "esperado": "aceito = 2027-01-14",
+     "obtido": "aceito = 2027-01-14",
+     "mensagem": "",
+     "passou": true
+    },
+    {
+     "categoria": "Autoverificação",
+     "descricao": "Controle negativo: expectativa errada é reprovada",
+     "esperado": "reprovado",
+     "obtido": "reprovado",
+     "mensagem": "",
+     "passou": true
+    }
+   ]
+  },
+  {
+   "nome": "Concorrência",
+   "nota": 100,
+   "status": "verde",
+   "resumo": {
+    "cenarios": 4,
+    "aprovados": 4,
+    "usuarios_simultaneos": 25
+   },
+   "detalhes": [
+    {
+     "tentativas": 25,
+     "sucessos": 1,
+     "recusas_pela_regra": 24,
+     "erros_inesperados": 0,
+     "codigos": {
+      "ok": 1,
+      "1644": 24
+     },
+     "tempo_max_ms": 48.6,
+     "cenario": "Reserva simultânea: 25 usuários, mesmo caminhão, mesmo horário",
+     "esperado": "exatamente 1 sucesso, demais recusados pela regra",
+     "passou": true
+    },
+    {
+     "tentativas": 25,
+     "sucessos": 1,
+     "recusas_pela_regra": 24,
+     "erros_inesperados": 0,
+     "codigos": {
+      "ok": 1,
+      "1644": 24
+     },
+     "tempo_max_ms": 49.7,
+     "cenario": "Motorista disputado: 25 caminhões querem o mesmo motorista",
+     "esperado": "exatamente 1 sucesso, demais recusados pela regra",
+     "passou": true
+    },
+    {
+     "cenario": "Corrida de odômetro: A grava 2.050 km sem confirmar; B grava a viagem seguinte com 1.500 km",
+     "esperado": "B espera A confirmar e é recusada (odômetro regressivo)",
+     "b_bloqueada": true,
+     "b": 1644,
+     "msg": "Odômetro regressivo no caminhão RBC1A26: saída com 1500 km, mas a viagem anterior terminou com 2050 km",
+     "espera_ms": 1003.0,
+     "passou": true
+    },
+    {
+     "cenario": "Caminhão entra na oficina enquanto outra pessoa agenda uma viagem para ele",
+     "esperado": "o agendamento espera e é recusado (caminhão indisponível)",
+     "b_bloqueada": true,
+     "b": 1644,
+     "msg": "Caminhão RBC1B27 indisponível (situação: em_manutencao)",
+     "espera_ms": 1002.3,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "nome": "Carga",
+   "nota": 100,
+   "status": "verde",
+   "resumo": {
+    "usuarios_virtuais": 20,
+    "duracao_s": 20.1,
+    "operacoes": 16143,
+    "vazao_ops": 803.1,
+    "latencia": {
+     "n": 16143,
+     "media_ms": 24.68,
+     "p50_ms": 12.55,
+     "p95_ms": 85.72,
+     "p99_ms": 265.64,
+     "max_ms": 491.38
+    },
+    "recusas_esperadas": 2115,
+    "erros_inesperados": 0,
+    "taxa_erros_inesperados_pct": 0.0,
+    "codigos_inesperados": {},
+    "violacoes_de_regra": 0
+   },
+   "detalhes": [
+    {
+     "operacao": "abastecer",
+     "n": 2387,
+     "media_ms": 22.73,
+     "p50_ms": 20.92,
+     "p95_ms": 44.65,
+     "p99_ms": 59.29,
+     "max_ms": 109.23,
+     "resultados": {
+      "ok": 2244,
+      "1644": 143
+     }
+    },
+    {
+     "operacao": "agenda_caminhao",
+     "n": 1619,
+     "media_ms": 5.57,
+     "p50_ms": 4.21,
+     "p95_ms": 14.23,
+     "p99_ms": 24.36,
+     "max_ms": 63.41,
+     "resultados": {
+      "ok": 1619
+     }
+    },
+    {
+     "operacao": "identificar_condutor",
+     "n": 2463,
+     "media_ms": 4.03,
+     "p50_ms": 2.81,
+     "p95_ms": 11.86,
+     "p99_ms": 17.37,
+     "max_ms": 66.49,
+     "resultados": {
+      "ok": 2463
+     }
+    },
+    {
+     "operacao": "lancar_multa",
+     "n": 1618,
+     "media_ms": 18.85,
+     "p50_ms": 16.6,
+     "p95_ms": 40.07,
+     "p99_ms": 54.89,
+     "max_ms": 94.23,
+     "resultados": {
+      "ok": 1618
+     }
+    },
+    {
+     "operacao": "painel",
+     "n": 3095,
+     "media_ms": 16.05,
+     "p50_ms": 11.36,
+     "p95_ms": 45.29,
+     "p99_ms": 69.0,
+     "max_ms": 121.35,
+     "resultados": {
+      "ok": 3095
+     }
+    },
+    {
+     "operacao": "registrar_viagem",
+     "n": 4146,
+     "media_ms": 17.53,
+     "p50_ms": 15.93,
+     "p95_ms": 39.47,
+     "p99_ms": 55.3,
+     "max_ms": 105.63,
+     "resultados": {
+      "ok": 2174,
+      "1644": 1972
+     }
+    },
+    {
+     "operacao": "relatorio_consumo",
+     "n": 815,
+     "media_ms": 211.49,
+     "p50_ms": 207.34,
+     "p95_ms": 344.94,
+     "p99_ms": 409.69,
+     "max_ms": 491.38,
+     "resultados": {
+      "ok": 815
+     }
+    },
+    {
+     "invariante": "Caminhão em viagens sobrepostas",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Motorista em viagens sobrepostas",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Odômetro regressivo entre viagens",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Odômetro regressivo nos abastecimentos",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Abastecimento maior que o tanque",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Carga acima da capacidade",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Viagem com CNH vencida",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "CNH de categoria insuficiente",
+     "violacoes": 0,
+     "passou": true
+    },
+    {
+     "invariante": "Multa atribuída ao condutor errado",
+     "violacoes": 0,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "nome": "Consultas e índices",
+   "nota": 100,
+   "status": "verde",
+   "resumo": {
+    "consultas": 5,
+    "aprovadas": 5,
+    "limite_ms": 20.0
+   },
+   "detalhes": [
+    {
+     "consulta": "Identificar o condutor de uma multa (caminhão + instante)",
+     "indice_esperado": "idx_viagem_cam_periodo",
+     "indices_usados": [
+      "idx_viagem_cam_periodo"
+     ],
+     "indices_sem_hint": [],
+     "ms_com_indice": 0.432,
+     "ms_sem_indice": 7.201,
+     "ganho_x": 16.7,
+     "linhas_tabela": 31082,
+     "linhas_resultado": 1,
+     "observacao": "",
+     "passou": true
+    },
+    {
+     "consulta": "Conferir a agenda do caminhão (usada pelo gatilho)",
+     "indice_esperado": "idx_viagem_cam_periodo",
+     "indices_usados": [
+      "idx_viagem_cam_periodo"
+     ],
+     "indices_sem_hint": [],
+     "ms_com_indice": 0.162,
+     "ms_sem_indice": 6.557,
+     "ganho_x": 40.5,
+     "linhas_tabela": 31082,
+     "linhas_resultado": 1,
+     "observacao": "",
+     "passou": true
+    },
+    {
+     "consulta": "Abastecimentos de um caminhão nos últimos 90 dias",
+     "indice_esperado": "idx_abast_cobertura",
+     "indices_usados": [
+      "idx_abast_cobertura"
+     ],
+     "indices_sem_hint": [],
+     "ms_com_indice": 0.168,
+     "ms_sem_indice": 2.254,
+     "ganho_x": 13.4,
+     "linhas_tabela": 11650,
+     "linhas_resultado": 1,
+     "observacao": "",
+     "passou": true
+    },
+    {
+     "consulta": "Fila de multas abertas que vencem em 7 dias",
+     "indice_esperado": "idx_multa_sit_prazo",
+     "indices_usados": [],
+     "indices_sem_hint": [],
+     "ms_com_indice": 4.483,
+     "ms_sem_indice": 3.786,
+     "ganho_x": 0.8,
+     "linhas_tabela": 1907,
+     "linhas_resultado": 1618,
+     "observacao": "consulta pouco seletiva (85% da tabela): ler tudo é mais barato",
+     "passou": true
+    },
+    {
+     "consulta": "Histórico de multas de um motorista",
+     "indice_esperado": "idx_multa_mot_data",
+     "indices_usados": [
+      "idx_multa_mot_data"
+     ],
+     "indices_sem_hint": [],
+     "ms_com_indice": 0.194,
+     "ms_sem_indice": 0.584,
+     "ganho_x": 3.0,
+     "linhas_tabela": 1907,
+     "linhas_resultado": 1,
+     "observacao": "",
+     "passou": true
+    }
+   ]
+  }
+ ],
+ "execucao_id": 2
+}

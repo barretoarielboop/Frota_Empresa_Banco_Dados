@@ -96,9 +96,12 @@ class Usuario(threading.Thread):
     def abastecer(self, conn):
         cam = self._caminhao()
         with conn.cursor() as c:
-            c.execute("""SELECT GREATEST(COALESCE((SELECT MAX(km_odometro) FROM abastecimento WHERE caminhao_id=%s),0),
-                                         COALESCE((SELECT MAX(km_chegada) FROM viagem WHERE caminhao_id=%s),0)) km,
-                                (SELECT MAX(data_hora) FROM abastecimento WHERE caminhao_id=%s) dh""",
+            # último abastecimento e última viagem do caminhão (uma busca no índice cada)
+            c.execute("""SELECT GREATEST(COALESCE((SELECT km_odometro FROM abastecimento WHERE caminhao_id=%s
+                                                    ORDER BY data_hora DESC LIMIT 1), 0),
+                                         COALESCE((SELECT COALESCE(km_chegada, km_saida) FROM viagem WHERE caminhao_id=%s
+                                                    ORDER BY saida DESC LIMIT 1), 0)) km,
+                                (SELECT data_hora FROM abastecimento WHERE caminhao_id=%s ORDER BY data_hora DESC LIMIT 1) dh""",
                       (cam["caminhao_id"],) * 3)
             u = c.fetchone()
             dh = (u["dh"] or self.cat["inicio"]) + _min(self.rng.randint(30, 600))

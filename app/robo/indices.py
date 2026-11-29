@@ -29,7 +29,7 @@ def _consultas(conn, rng):
          "ORDER BY saida DESC LIMIT 1) u WHERE u.fim > %s", (cam, inst, inst)),
         ("Conferir a agenda do caminhão (usada pelo gatilho)", "viagem", "idx_viagem_cam_periodo",
          "SELECT fim FROM viagem {h} WHERE caminhao_id=%s AND saida < %s ORDER BY saida DESC LIMIT 1", (cam, inst)),
-        ("Abastecimentos de um caminhão nos últimos 90 dias", "abastecimento", "idx_abast_cam_data",
+        ("Abastecimentos de um caminhão nos últimos 90 dias", "abastecimento", "idx_abast_cobertura",
          "SELECT SUM(litros), COUNT(*) FROM abastecimento {h} WHERE caminhao_id=%s AND data_hora >= %s - INTERVAL 90 DAY",
          (cam, dh)),
         ("Fila de multas abertas que vencem em 7 dias", "multa", "idx_multa_sit_prazo",

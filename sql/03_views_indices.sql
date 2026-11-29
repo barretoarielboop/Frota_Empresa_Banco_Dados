@@ -7,8 +7,10 @@
 -- agenda do caminhão e do motorista (gatilho de sobreposição, identificação do condutor)
 CREATE INDEX idx_viagem_cam_periodo ON viagem (caminhao_id, saida, fim);
 CREATE INDEX idx_viagem_mot_periodo ON viagem (motorista_id, saida, fim);
--- histórico de abastecimentos por caminhão (consumo km/L, odômetro)
-CREATE INDEX idx_abast_cam_data     ON abastecimento (caminhao_id, data_hora);
+-- viagens em andamento (painel): poucas linhas com chegada NULL
+CREATE INDEX idx_viagem_andamento   ON viagem (chegada);
+-- histórico de abastecimentos por caminhão; "cobre" as colunas do relatório de consumo
+CREATE INDEX idx_abast_cobertura    ON abastecimento (caminhao_id, data_hora, combustivel, km_odometro, litros);
 -- fila de multas por situação e prazo (MySQL não tem índice parcial: a coluna
 -- situacao vem primeiro e faz o papel do filtro "só abertas")
 CREATE INDEX idx_multa_sit_prazo    ON multa (situacao, prazo_indicacao);
