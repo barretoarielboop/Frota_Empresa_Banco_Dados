@@ -265,4 +265,59 @@ BEGIN
   CALL sp_atualiza_status_caminhao(NEW.caminhao_id);
 END$$
 
+-- ---------------------------------------------------------------------
+-- EDIÇÃO E EXCLUSÃO
+-- ---------------------------------------------------------------------
+-- Viagem que sustenta uma multa não pode sumir: a multa ficaria com um
+-- condutor sem viagem que comprove quem dirigia.
+CREATE TRIGGER trg_viagem_bd BEFORE DELETE ON viagem FOR EACH ROW
+BEGIN
+  IF EXISTS (SELECT 1 FROM multa
+              WHERE caminhao_id = OLD.caminhao_id AND motorista_id = OLD.motorista_id
+                AND data_hora_infracao >= OLD.saida AND data_hora_infracao < OLD.fim) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+      'Não é possível excluir: há multa atribuída ao motorista por esta viagem';
+  END IF;
+END$$
+
+-- A situação "em_manutencao" é controlada pelos registros de manutenção.
+CREATE TRIGGER trg_caminhao_bu BEFORE UPDATE ON caminhao FOR EACH ROW
+BEGIN
+  DECLARE aberta BOOLEAN DEFAULT FALSE;
+  SET aberta = EXISTS (SELECT 1 FROM manutencao WHERE caminhao_id = NEW.caminhao_id AND data_saida IS NULL);
+  IF NEW.status = 'ativo' AND aberta THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+      'O caminhão está na oficina: registre a saída da manutenção para reativá-lo';
+  END IF;
+  IF NEW.status = 'em_manutencao' AND NOT aberta THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+      'A situação "em manutenção" é definida ao registrar uma manutenção aberta';
+  END IF;
+END$$
+
+-- Multa editada: sem condutor (ou com caminhão/horário alterados e condutor
+-- automático) → o banco identifica de novo; condutor trocado à mão → deixa de
+-- ser automático.
+CREATE TRIGGER trg_multa_bu BEFORE UPDATE ON multa FOR EACH ROW
+BEGIN
+  IF NEW.motorista_id IS NULL
+     OR (OLD.condutor_auto AND NEW.motorista_id <=> OLD.motorista_id
+         AND (NEW.caminhao_id <> OLD.caminhao_id OR NEW.data_hora_infracao <> OLD.data_hora_infracao)) THEN
+    SET NEW.motorista_id = (SELECT u.motorista_id FROM
+                             (SELECT v.motorista_id, v.fim FROM viagem v
+                               WHERE v.caminhao_id = NEW.caminhao_id AND v.saida <= NEW.data_hora_infracao
+                               ORDER BY v.saida DESC LIMIT 1) u
+                            WHERE u.fim > NEW.data_hora_infracao);
+    SET NEW.condutor_auto = (NEW.motorista_id IS NOT NULL);
+  ELSEIF NOT (NEW.motorista_id <=> OLD.motorista_id) THEN
+    SET NEW.condutor_auto = FALSE;
+  END IF;
+END$$
+
+-- Manutenção apagada: recalcula a situação do caminhão.
+CREATE TRIGGER trg_manut_ad AFTER DELETE ON manutencao FOR EACH ROW
+BEGIN
+  CALL sp_atualiza_status_caminhao(OLD.caminhao_id);
+END$$
+
 DELIMITER ;

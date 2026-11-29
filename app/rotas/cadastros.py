@@ -4,8 +4,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.deps import get_conn
-from app.modelos import (AbastecimentoIn, CaminhaoIn, EncerrarManutencaoIn, EncerrarViagemIn, ManutencaoIn, MotoristaIn,
-                         MultaIn, SituacaoMultaIn, ViagemIn)
+from app.modelos import (AbastecimentoIn, CaminhaoIn, CaminhaoUpd, EncerrarManutencaoIn, EncerrarViagemIn, ManutencaoIn,
+                         MotoristaIn, MotoristaUpd, MultaIn, MultaUpd, SituacaoMultaIn, ViagemIn)
 
 r = APIRouter(prefix="/api")
 
@@ -26,6 +26,25 @@ def inserir(conn, tabela: str, dados: dict) -> int:
     return novo
 
 
+def atualizar(conn, tabela: str, chave: str, ident: int, dados: dict) -> None:
+    """UPDATE de todos os campos enviados; 404 se o registro não existe. As regras do banco (CHECK, gatilhos)
+    valem igual à criação."""
+    with conn.cursor() as c:
+        if not c.execute(f"SELECT 1 FROM {tabela} WHERE {chave}=%s", (ident,)):
+            raise HTTPException(404, detail="Registro não encontrado")
+        sets = ", ".join(f"{k}=%s" for k in dados)
+        c.execute(f"UPDATE {tabela} SET {sets} WHERE {chave}=%s", list(dados.values()) + [ident])
+    conn.commit()
+
+
+def excluir(conn, tabela: str, chave: str, ident: int) -> dict:
+    with conn.cursor() as c:
+        if not c.execute(f"DELETE FROM {tabela} WHERE {chave}=%s", (ident,)):
+            raise HTTPException(404, detail="Registro não encontrado")
+    conn.commit()
+    return {"mensagem": "Registro excluído", "id": ident}
+
+
 def um_ou_404(linhas, oque="registro"):
     if not linhas:
         raise HTTPException(404, detail=f"{oque} não encontrado")
@@ -44,6 +63,15 @@ def criar_caminhao(d: CaminhaoIn, conn=Depends(get_conn)):
     i = inserir(conn, "caminhao", d.model_dump())
     return um_ou_404(consulta(conn, SQL_CAMINHOES + " WHERE c.caminhao_id=%s", (i,)))
 
+@r.put("/caminhoes/{caminhao_id}")
+def editar_caminhao(caminhao_id: int, d: CaminhaoUpd, conn=Depends(get_conn)):
+    atualizar(conn, "caminhao", "caminhao_id", caminhao_id, d.model_dump())
+    return um_ou_404(consulta(conn, SQL_CAMINHOES + " WHERE c.caminhao_id=%s", (caminhao_id,)))
+
+@r.delete("/caminhoes/{caminhao_id}")
+def excluir_caminhao(caminhao_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "caminhao", "caminhao_id", caminhao_id)
+
 
 # ------------------------------------------------------------------ motoristas
 @r.get("/motoristas")
@@ -55,6 +83,15 @@ def listar_motoristas(conn=Depends(get_conn)):
 def criar_motorista(d: MotoristaIn, conn=Depends(get_conn)):
     i = inserir(conn, "motorista", d.model_dump())
     return um_ou_404(consulta(conn, "SELECT * FROM motorista WHERE motorista_id=%s", (i,)))
+
+@r.put("/motoristas/{motorista_id}")
+def editar_motorista(motorista_id: int, d: MotoristaUpd, conn=Depends(get_conn)):
+    atualizar(conn, "motorista", "motorista_id", motorista_id, d.model_dump())
+    return um_ou_404(consulta(conn, "SELECT * FROM motorista WHERE motorista_id=%s", (motorista_id,)))
+
+@r.delete("/motoristas/{motorista_id}")
+def excluir_motorista(motorista_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "motorista", "motorista_id", motorista_id)
 
 
 # ------------------------------------------------------------------ viagens
@@ -78,6 +115,15 @@ def listar_viagens(caminhao_id: Optional[int] = None, em_andamento: bool = False
 def criar_viagem(d: ViagemIn, conn=Depends(get_conn)):
     i = inserir(conn, "viagem", d.model_dump())
     return um_ou_404(consulta(conn, SQL_VIAGENS + " WHERE v.viagem_id=%s", (i,)))
+
+@r.put("/viagens/{viagem_id}")
+def editar_viagem(viagem_id: int, d: ViagemIn, conn=Depends(get_conn)):
+    atualizar(conn, "viagem", "viagem_id", viagem_id, d.model_dump())
+    return um_ou_404(consulta(conn, SQL_VIAGENS + " WHERE v.viagem_id=%s", (viagem_id,)))
+
+@r.delete("/viagens/{viagem_id}")
+def excluir_viagem(viagem_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "viagem", "viagem_id", viagem_id)
 
 @r.patch("/viagens/{viagem_id}/encerrar")
 def encerrar_viagem(viagem_id: int, d: EncerrarViagemIn, conn=Depends(get_conn)):
@@ -104,6 +150,15 @@ def criar_abastecimento(d: AbastecimentoIn, conn=Depends(get_conn)):
     i = inserir(conn, "abastecimento", d.model_dump())
     return um_ou_404(consulta(conn, SQL_ABAST + " WHERE a.abastecimento_id=%s", (i,)))
 
+@r.put("/abastecimentos/{abastecimento_id}")
+def editar_abastecimento(abastecimento_id: int, d: AbastecimentoIn, conn=Depends(get_conn)):
+    atualizar(conn, "abastecimento", "abastecimento_id", abastecimento_id, d.model_dump())
+    return um_ou_404(consulta(conn, SQL_ABAST + " WHERE a.abastecimento_id=%s", (abastecimento_id,)))
+
+@r.delete("/abastecimentos/{abastecimento_id}")
+def excluir_abastecimento(abastecimento_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "abastecimento", "abastecimento_id", abastecimento_id)
+
 
 # ------------------------------------------------------------------ multas
 SQL_MULTAS = """SELECT mu.*, c.placa, mo.nome AS condutor FROM multa mu
@@ -122,6 +177,16 @@ def criar_multa(d: MultaIn, conn=Depends(get_conn)):
         dados.pop("motorista_id")
     i = inserir(conn, "multa", dados)
     return um_ou_404(consulta(conn, SQL_MULTAS + " WHERE mu.multa_id=%s", (i,)))
+
+@r.put("/multas/{multa_id}")
+def editar_multa(multa_id: int, d: MultaUpd, conn=Depends(get_conn)):
+    # motorista vazio → o banco identifica o condutor de novo pela viagem
+    atualizar(conn, "multa", "multa_id", multa_id, d.model_dump())
+    return um_ou_404(consulta(conn, SQL_MULTAS + " WHERE mu.multa_id=%s", (multa_id,)))
+
+@r.delete("/multas/{multa_id}")
+def excluir_multa(multa_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "multa", "multa_id", multa_id)
 
 @r.patch("/multas/{multa_id}/situacao")
 def mudar_situacao_multa(multa_id: int, d: SituacaoMultaIn, conn=Depends(get_conn)):
@@ -144,6 +209,15 @@ def listar_manutencoes(caminhao_id: Optional[int] = None, limite: int = 100, con
 def criar_manutencao(d: ManutencaoIn, conn=Depends(get_conn)):
     i = inserir(conn, "manutencao", d.model_dump())
     return um_ou_404(consulta(conn, SQL_MANUT + " WHERE mn.manutencao_id=%s", (i,)))
+
+@r.put("/manutencoes/{manutencao_id}")
+def editar_manutencao(manutencao_id: int, d: ManutencaoIn, conn=Depends(get_conn)):
+    atualizar(conn, "manutencao", "manutencao_id", manutencao_id, d.model_dump())
+    return um_ou_404(consulta(conn, SQL_MANUT + " WHERE mn.manutencao_id=%s", (manutencao_id,)))
+
+@r.delete("/manutencoes/{manutencao_id}")
+def excluir_manutencao(manutencao_id: int, conn=Depends(get_conn)):
+    return excluir(conn, "manutencao", "manutencao_id", manutencao_id)
 
 @r.patch("/manutencoes/{manutencao_id}/encerrar")
 def encerrar_manutencao(manutencao_id: int, d: EncerrarManutencaoIn, conn=Depends(get_conn)):

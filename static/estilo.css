@@ -154,3 +154,7 @@ details.bloco > div { padding: 0 var(--e4) var(--e4); }
 .cenario.s { border-color: var(--verde); } .cenario.n { border-color: var(--vermelho); }
 .cenario p { margin: 2px 0; color: var(--texto-2); font-size: 13px; }
 details.bloco > summary > span { margin-left: auto; }
+.btn.perigo { background: var(--vermelho); color: #fff; border-color: transparent; }
+.btn.perigo:hover { filter: brightness(.92); background: var(--vermelho); }
+.btn.pequeno.perigo { background: transparent; color: var(--vermelho); border-color: var(--borda); }
+.btn.pequeno.perigo:hover { background: var(--vermelho-suave); }

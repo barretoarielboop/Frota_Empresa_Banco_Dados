@@ -203,3 +203,45 @@ def test_relatorio_de_consumo_nao_quebra(conn):
     with conn.cursor() as c:
         c.execute("SELECT COUNT(*) n FROM vw_consumo")
         assert c.fetchone()["n"] >= 0
+
+
+# ---------------------------------------------------------------- edição e exclusão
+def test_excluir_viagem_com_multa_atribuida_recusado(conn):
+    with conn.cursor() as c:
+        c.execute(M, ("SE20", 1, "2026-11-10 10:30", "media", 1, "2026-11-13"))
+    e = erro(conn, "DELETE FROM viagem WHERE caminhao_id=1 AND saida='2026-11-10 08:00'")
+    assert e is not None and e[0] == 1644 and "multa" in e[1].lower()
+
+def test_excluir_viagem_sem_multa_aceito(conn):
+    assert erro(conn, "DELETE FROM viagem WHERE caminhao_id=1 AND saida='2026-11-10 08:00'") is None
+
+def test_excluir_manutencao_aberta_reativa_caminhao(conn):
+    with conn.cursor() as c:
+        c.execute("INSERT INTO manutencao (caminhao_id,tipo,data_entrada,km_caminhao,descricao,oficina) VALUES (4,'corretiva','2026-11-14',100,'x','y')")
+        mid = c.lastrowid
+        c.execute("DELETE FROM manutencao WHERE manutencao_id=%s", (mid,))
+        c.execute("SELECT status FROM caminhao WHERE caminhao_id=4")
+        assert c.fetchone()["status"] == "ativo"
+
+def test_caminhao_ativo_com_manutencao_aberta_recusado(conn):
+    with conn.cursor() as c:
+        c.execute("INSERT INTO manutencao (caminhao_id,tipo,data_entrada,km_caminhao,descricao,oficina) VALUES (4,'corretiva','2026-11-14',100,'x','y')")
+    e = erro(conn, "UPDATE caminhao SET status='ativo' WHERE caminhao_id=4")
+    assert e is not None and e[0] == 1644 and "oficina" in e[1].lower()
+
+def test_editar_multa_trocar_condutor_desliga_automatico(conn):
+    with conn.cursor() as c:
+        c.execute(M, ("SE21", 1, "2026-11-10 10:30", "media", 1, "2026-11-13"))
+        c.execute("UPDATE multa SET motorista_id=4 WHERE auto_infracao='SE21'")
+        c.execute("SELECT motorista_id, condutor_auto FROM multa WHERE auto_infracao='SE21'")
+        r = c.fetchone()
+    assert r["motorista_id"] == 4 and r["condutor_auto"] == 0
+
+def test_editar_multa_limpar_condutor_reidentifica(conn):
+    with conn.cursor() as c:
+        c.execute(M, ("SE22", 1, "2026-11-10 10:30", "media", 1, "2026-11-13"))
+        c.execute("UPDATE multa SET motorista_id=4 WHERE auto_infracao='SE22'")
+        c.execute("UPDATE multa SET motorista_id=NULL WHERE auto_infracao='SE22'")
+        c.execute("SELECT motorista_id, condutor_auto FROM multa WHERE auto_infracao='SE22'")
+        r = c.fetchone()
+    assert r["motorista_id"] == 1 and r["condutor_auto"] == 1

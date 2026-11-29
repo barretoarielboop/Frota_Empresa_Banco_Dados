@@ -87,3 +87,16 @@ class ManutencaoIn(BaseModel):
 class EncerrarManutencaoIn(BaseModel):
     data_saida: date
     custo: float = Field(ge=0)
+
+
+# ------------------------------------------------------------------ edição (PUT)
+class CaminhaoUpd(CaminhaoIn):
+    status: Literal["ativo", "em_manutencao", "baixado"] = "ativo"
+
+
+class MotoristaUpd(MotoristaIn):
+    ativo: bool = True
+
+
+class MultaUpd(MultaIn):
+    situacao: Literal["aberta", "indicada", "paga", "recorrida"] = "aberta"

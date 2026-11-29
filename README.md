@@ -13,6 +13,19 @@ para indicar quem dirigia (CTB, art. 257, §7º); se não indica, recebe outra m
 (§8º). Sem um registro confiável de quem estava com cada caminhão, ninguém sabe quem indicar.
 Além disso, ninguém confere o diesel contra a quilometragem e as revisões ficam para trás.
 
+## O que dá para fazer no sistema
+
+Em todas as telas (caminhões, motoristas, viagens, abastecimentos, multas e manutenções) é possível
+**criar, consultar, editar e excluir**: os botões **Editar** e **Excluir** ficam em cada linha. Tudo
+passa pela API e é gravado no MySQL, e as mesmas regras valem para criar e para editar. Algumas
+exclusões são recusadas de propósito, para proteger o histórico:
+
+- **Caminhão ou motorista com viagens, abastecimentos ou multas** não pode ser excluído. Edite e
+  marque como **baixado** ou **desligado**.
+- **Viagem que comprova o condutor de uma multa** não pode ser excluída. Exclua ou corrija a
+  multa antes.
+- **Manutenção aberta** excluída ou encerrada libera o caminhão automaticamente.
+
 ## O que o banco garante
 
 | Regra | Como |
@@ -68,6 +81,15 @@ Além disso, ninguém confere o diesel contra a quilometragem e as revisões fic
 
 Nas próximas vezes, basta abrir o PowerShell na pasta do projeto e repetir o passo 7.
 
+### Já tinha criado o banco com uma versão anterior?
+
+Depois de baixar uma versão nova do projeto, rode **uma vez**:
+```
+py scripts/atualizar_banco.py
+```
+Ele reinstala as regras (gatilhos, visões e índices) **sem apagar nenhum dado**. Sem isso, as
+regras novas, como as de edição e exclusão, não valem no seu banco.
+
 > No Linux ou Mac, troque `py` por `python3`.
 
 ### Problemas comuns
@@ -80,6 +102,7 @@ Nas próximas vezes, basta abrir o PowerShell na pasta do projeto e repetir o pa
 | `(1045, "Access denied for user 'root'@'localhost'")` | senha errada no `.env` | Confira a linha `MYSQL_PASSWORD=` no `.env`. Para testar a senha, abra o **MySQL 8.0 Command Line Client** no menu Iniciar. Se não lembrar a senha do `root`, veja abaixo. |
 | `Can't connect to MySQL server on 'localhost'` | o MySQL está desligado | Abra **Serviços** do Windows, procure **MySQL80** e clique em **Iniciar**. |
 | A página abre, mas aparece "Não foi possível carregar" | o banco `frota` ainda não existe | Rode o passo 6 (`py scripts/criar_banco.py`). |
+| O banco aceita algo que deveria recusar (ex.: excluir viagem com multa) | banco criado com uma versão antiga das regras | Rode `py scripts/atualizar_banco.py`. |
 
 **Sem a senha do `root`, mas com o MySQL Workbench entrando normalmente:** crie um usuário só para o
 projeto. No Workbench, abra uma aba de consulta e rode:
@@ -116,7 +139,7 @@ Os relatórios ficam no histórico (tabela `robo_execucao`) e em `evidencias/rob
 ```
 py -m pytest
 ```
-São 58 testes (banco, API e robô). Eles criam os bancos `frota_pytest` e `frota_teste`; o usuário
+São 77 testes (banco, API com criar/editar/excluir, robô e atualização do banco). Eles criam os bancos `frota_pytest` e `frota_teste`; o usuário
 do MySQL precisa de permissão para criar bancos (o `root` tem).
 
 ## Estrutura

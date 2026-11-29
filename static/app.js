@@ -57,9 +57,10 @@ function aviso(msg, erro = false) {
 const dialogo = $("#dialogo");
 dialogo.addEventListener("click", e => { if (e.target.matches("[data-fechar]")) dialogo.close(); });
 
-function formulario(titulo, campos, aoSalvar, rotuloOk = "Salvar") {
+function formulario(titulo, campos, aoSalvar, rotuloOk = "Salvar", perigo = false) {
   $("#dialogo-titulo").textContent = titulo;
   $("#dialogo-ok").textContent = rotuloOk;
+  $("#dialogo-ok").classList.toggle("perigo", perigo);
   $("#dialogo-erro").hidden = true;
   $("#dialogo-corpo").innerHTML = campos.map(c => {
     const req = c.obrig ? "required" : "";
@@ -82,6 +83,7 @@ function formulario(titulo, campos, aoSalvar, rotuloOk = "Salvar") {
       let v = fd.get(c.k);
       if (v === "" || v == null) { if (c.obrig) { mostraErro(`Preencha: ${c.t}`); return; } continue; }
       if (c.tipo === "number") v = Number(v);
+      if (c.bool) v = v === "1";
       dados[c.k] = v;
     }
     const ok = $("#dialogo-ok");
@@ -93,6 +95,10 @@ function formulario(titulo, campos, aoSalvar, rotuloOk = "Salvar") {
   dialogo.showModal();
   $("#dialogo-corpo input, #dialogo-corpo select")?.focus();
 }
+function confirmar(titulo, mensagem, aoConfirmar) {
+  formulario(titulo, [], aoConfirmar, "Excluir", true);
+  $("#dialogo-corpo").innerHTML = `<p style="margin:0;grid-column:1/-1">${mensagem}</p>`;
+}
 function mostraErro(msg) { const p = $("#dialogo-erro"); p.textContent = "O banco recusou: " + msg; p.hidden = false; }
 
 /* ---------------- listas para selects ---------------- */
@@ -101,9 +107,10 @@ async function opcoesCaminhoes(soAtivos = false) {
   return cs.filter(c => !soAtivos || c.status === "ativo")
     .map(c => [c.caminhao_id, `${c.placa} · ${c.modelo} (CNH ${c.categoria_cnh_exigida}${c.status !== "ativo" ? ", " + c.status : ""})`]);
 }
-async function opcoesMotoristas() {
+async function opcoesMotoristas(atual) {
   const ms = await api("GET", "/api/motoristas");
-  return ms.filter(m => m.ativo).map(m => [m.motorista_id, `${m.nome} (CNH ${m.cnh_categoria})`]);
+  return ms.filter(m => m.ativo || m.motorista_id === atual)
+    .map(m => [m.motorista_id, `${m.nome} (CNH ${m.cnh_categoria})${m.ativo ? "" : " · desligado"}`]);
 }
 const agoraLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const hoje = () => agoraLocal().slice(0, 10);
@@ -153,69 +160,146 @@ paginas.painel = async () => {
     </div>`;
 };
 
+/* ---------- campos de cada cadastro (os mesmos para criar e editar) ---------- */
+const dt = v => v ? String(v).slice(0, 16) : "";      // valor para <input type=datetime-local>
+const dd = v => v ? String(v).slice(0, 10) : "";      // valor para <input type=date>
+const CRUD = {
+  caminhoes: { url: "/api/caminhoes", chave: "caminhao_id", nome: r => `o caminhão ${r.placa}`,
+    campos: async (r = {}) => [
+      { k: "placa", t: "Placa", obrig: true, max: 7, ph: "ABC1D23", dica: "Padrão antigo ou Mercosul, maiúsculas", valor: r.placa },
+      { k: "renavam", t: "RENAVAM", obrig: true, max: 11, dica: "11 dígitos", valor: r.renavam },
+      { k: "marca", t: "Marca", obrig: true, valor: r.marca }, { k: "modelo", t: "Modelo", obrig: true, valor: r.modelo },
+      { k: "ano", t: "Ano", tipo: "number", obrig: true, valor: r.ano ?? 2024 },
+      { k: "tipo", t: "Tipo", tipo: "select", obrig: true, opcoes: Object.entries(TIPOS), valor: r.tipo },
+      { k: "capacidade_tanque_l", t: "Tanque (L)", tipo: "number", obrig: true, passo: "0.1", valor: r.capacidade_tanque_l },
+      { k: "carga_max_kg", t: "Carga máxima (kg)", tipo: "number", obrig: true, valor: r.carga_max_kg },
+      { k: "categoria_cnh_exigida", t: "CNH exigida", tipo: "select", obrig: true, opcoes: [["C", "C"], ["D", "D"], ["E", "E"]], valor: r.categoria_cnh_exigida },
+      { k: "intervalo_revisao_km", t: "Revisão a cada (km)", tipo: "number", valor: r.intervalo_revisao_km ?? 20000 },
+      { k: "data_aquisicao", t: "Data de aquisição", tipo: "date", obrig: true, valor: dd(r.data_aquisicao) || hoje() },
+      ...(r.caminhao_id ? [{ k: "status", t: "Situação", tipo: "select", obrig: true, valor: r.status,
+          opcoes: [["ativo", "Ativo"], ["baixado", "Baixado (fora da frota)"], ["em_manutencao", "Em manutenção"]],
+          dica: "\"Em manutenção\" é definido pelas manutenções abertas" }] : [])] },
+  motoristas: { url: "/api/motoristas", chave: "motorista_id", nome: r => r.nome,
+    campos: async (r = {}) => [
+      { k: "nome", t: "Nome completo", obrig: true, valor: r.nome },
+      { k: "cpf", t: "CPF", obrig: true, max: 11, dica: "Só números; os dígitos verificadores são conferidos pelo banco", valor: r.cpf },
+      { k: "cnh_numero", t: "Número da CNH", obrig: true, max: 11, valor: r.cnh_numero },
+      { k: "cnh_categoria", t: "Categoria", tipo: "select", obrig: true, opcoes: [["C", "C"], ["D", "D"], ["E", "E"]], valor: r.cnh_categoria },
+      { k: "cnh_validade", t: "Validade da CNH", tipo: "date", obrig: true, valor: dd(r.cnh_validade) },
+      { k: "data_admissao", t: "Admissão", tipo: "date", obrig: true, valor: dd(r.data_admissao) || hoje() },
+      ...(r.motorista_id ? [{ k: "ativo", t: "Situação", tipo: "select", obrig: true, bool: true, valor: r.ativo ? "1" : "0",
+          opcoes: [["1", "Ativo"], ["0", "Desligado"]] }] : [])] },
+  viagens: { url: "/api/viagens", chave: "viagem_id", nome: r => `a viagem ${r.placa} de ${dataHora(r.saida)}`,
+    campos: async (r = {}) => [
+      { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…", valor: r.caminhao_id },
+      { k: "motorista_id", t: "Motorista", tipo: "select", obrig: true, opcoes: await opcoesMotoristas(r.motorista_id), vazio: "Escolha…", valor: r.motorista_id },
+      { k: "saida", t: "Saída", tipo: "datetime-local", obrig: true, valor: dt(r.saida) || agoraLocal() },
+      { k: "chegada", t: "Chegada", tipo: "datetime-local", dica: "Vazio = viagem em andamento", valor: dt(r.chegada) },
+      { k: "km_saida", t: "Odômetro na saída (km)", tipo: "number", obrig: true, valor: r.km_saida },
+      { k: "km_chegada", t: "Odômetro na chegada (km)", tipo: "number", valor: r.km_chegada },
+      { k: "origem", t: "Origem", obrig: true, valor: r.origem ?? "Aracaju" }, { k: "destino", t: "Destino", obrig: true, valor: r.destino },
+      { k: "carga_kg", t: "Carga (kg)", tipo: "number", valor: r.carga_kg ?? 0 },
+      { k: "descricao_carga", t: "Descrição da carga", valor: r.descricao_carga }] },
+  abastecimentos: { url: "/api/abastecimentos", chave: "abastecimento_id", nome: r => `o abastecimento de ${num(r.litros, 2)} L do ${r.placa}`,
+    campos: async (r = {}) => [
+      { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…", valor: r.caminhao_id },
+      { k: "motorista_id", t: "Motorista", tipo: "select", obrig: true, opcoes: await opcoesMotoristas(r.motorista_id), vazio: "Escolha…", valor: r.motorista_id },
+      { k: "data_hora", t: "Data e hora", tipo: "datetime-local", obrig: true, valor: dt(r.data_hora) || agoraLocal() },
+      { k: "combustivel", t: "Combustível", tipo: "select", obrig: true, opcoes: Object.entries(COMB), valor: r.combustivel },
+      { k: "litros", t: "Litros", tipo: "number", obrig: true, passo: "0.01", valor: r.litros },
+      { k: "preco_litro", t: "Preço por litro (R$)", tipo: "number", obrig: true, passo: "0.001", valor: r.preco_litro },
+      { k: "km_odometro", t: "Odômetro (km)", tipo: "number", obrig: true, valor: r.km_odometro },
+      { k: "posto", t: "Posto", obrig: true, valor: r.posto }] },
+  multas: { url: "/api/multas", chave: "multa_id", nome: r => `a multa ${r.auto_infracao}`,
+    campos: async (r = {}) => [
+      { k: "auto_infracao", t: "Auto de infração", obrig: true, valor: r.auto_infracao },
+      { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…", valor: r.caminhao_id },
+      { k: "data_hora_infracao", t: "Data e hora da infração", tipo: "datetime-local", obrig: true, valor: dt(r.data_hora_infracao) },
+      { k: "motorista_id", t: "Motorista", tipo: "select", opcoes: await opcoesMotoristas(r.motorista_id), vazio: "Deixar o banco identificar",
+        dica: "Em branco: o banco procura a viagem do horário", valor: r.motorista_id },
+      { k: "enquadramento", t: "Enquadramento", obrig: true, valor: r.enquadramento ?? "CTB art. 218, I" },
+      { k: "descricao", t: "Descrição", obrig: true, valor: r.descricao },
+      { k: "gravidade", t: "Gravidade", tipo: "select", obrig: true, opcoes: Object.entries(GRAV).map(([k, v]) => [k, v[0]]), valor: r.gravidade },
+      { k: "fator", t: "Fator (só gravíssima)", tipo: "number", valor: r.fator ?? 1 },
+      { k: "data_notificacao", t: "Data da notificação", tipo: "date", obrig: true, valor: dd(r.data_notificacao) || hoje() },
+      ...(r.multa_id ? [{ k: "situacao", t: "Situação", tipo: "select", obrig: true, valor: r.situacao,
+          opcoes: [["aberta", "Aberta"], ["indicada", "Condutor indicado"], ["paga", "Paga"], ["recorrida", "Recorrida"]] }] : [])] },
+  manutencoes: { url: "/api/manutencoes", chave: "manutencao_id", nome: r => `a manutenção do ${r.placa} de ${data(r.data_entrada)}`,
+    campos: async (r = {}) => [
+      { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…", valor: r.caminhao_id },
+      { k: "tipo", t: "Tipo", tipo: "select", obrig: true, opcoes: [["preventiva", "Preventiva"], ["corretiva", "Corretiva"]], valor: r.tipo },
+      { k: "data_entrada", t: "Entrada", tipo: "date", obrig: true, valor: dd(r.data_entrada) || hoje() },
+      { k: "data_saida", t: "Saída", tipo: "date", dica: "Em branco: o caminhão continua na oficina", valor: dd(r.data_saida) },
+      { k: "km_caminhao", t: "Odômetro (km)", tipo: "number", obrig: true, valor: r.km_caminhao },
+      { k: "descricao", t: "Descrição", obrig: true, valor: r.descricao }, { k: "oficina", t: "Oficina", obrig: true, valor: r.oficina },
+      { k: "custo", t: "Custo (R$)", tipo: "number", passo: "0.01", valor: r.custo ?? 0 }] },
+};
+const TITULO = { caminhoes: "caminhão", motoristas: "motorista", viagens: "viagem", abastecimentos: "abastecimento", multas: "multa", manutencoes: "manutenção" };
+
+/* coluna de ações e ligação dos botões Novo / Editar / Excluir */
+const colAcoes = chave => ({ t: "Ações", k: chave, f: v =>
+  `<button class="btn pequeno secundario" data-editar="${v}">Editar</button> <button class="btn pequeno perigo" data-excluir="${v}">Excluir</button>` });
+
+function ligaCrud(ent, linhas, recarregar, aoCriar) {
+  const cfg = CRUD[ent], porId = Object.fromEntries(linhas.map(l => [l[cfg.chave], l]));
+  $("#novo").onclick = async () => formulario(`Novo(a) ${TITULO[ent]}`, await cfg.campos(), async d => {
+    const r = await api("POST", cfg.url, d); aviso(aoCriar ? aoCriar(r) : "Cadastrado com sucesso", aoCriar && !r.condutor && ent === "multas"); recarregar();
+  });
+  conteudo.querySelectorAll("[data-editar]").forEach(b => b.onclick = async () => {
+    const reg = porId[b.dataset.editar];
+    formulario(`Editar ${TITULO[ent]}`, await cfg.campos(reg), async d => {
+      await api("PUT", `${cfg.url}/${b.dataset.editar}`, d); aviso("Alterações gravadas no banco"); recarregar();
+    }, "Salvar alterações");
+  });
+  conteudo.querySelectorAll("[data-excluir]").forEach(b => b.onclick = () => {
+    const reg = porId[b.dataset.excluir];
+    confirmar(`Excluir ${TITULO[ent]}`, `Excluir ${esc(cfg.nome(reg))}? Esta ação apaga o registro do banco de dados.`, async () => {
+      await api("DELETE", `${cfg.url}/${b.dataset.excluir}`); aviso("Registro excluído do banco"); recarregar();
+    });
+  });
+}
+
+/* ---------- páginas de cadastro ---------- */
 paginas.caminhoes = async () => {
   const cs = await api("GET", "/api/caminhoes");
   const st = { ativo: "verde", em_manutencao: "amarelo", baixado: "cinza" };
-  conteudo.innerHTML = cabecalho("Caminhões", `${cs.length} caminhões cadastrados.`, `<button class="btn" id="novo">+ Novo caminhão</button>`) +
+  conteudo.innerHTML = cabecalho("Caminhões", `${cs.length} caminhões cadastrados. Caminhão com histórico não pode ser excluído: edite e marque como "baixado".`, `<button class="btn" id="novo">+ Novo caminhão</button>`) +
     tabela([{ t: "Placa", k: "placa", cls: "mono" }, { t: "Marca / modelo", k: "modelo", f: (v, l) => `${esc(l.marca)} ${esc(v)}` },
       { t: "Tipo", k: "tipo", f: v => TIPOS[v] }, { t: "Ano", k: "ano" }, { t: "CNH", k: "categoria_cnh_exigida" },
       { t: "Tanque", k: "capacidade_tanque_l", cls: "num", f: v => num(v) + " L" }, { t: "Carga máx.", k: "carga_max_kg", cls: "num", f: v => num(v) + " kg" },
-      { t: "Odômetro", k: "km_atual", cls: "num", f: v => num(v) + " km" }, { t: "Situação", k: "status", f: v => selo(v.replace("_", " "), st[v]) }], cs);
-  $("#novo").onclick = () => formulario("Novo caminhão", [
-    { k: "placa", t: "Placa", obrig: true, max: 7, ph: "ABC1D23", dica: "Padrão antigo ou Mercosul, maiúsculas" },
-    { k: "renavam", t: "RENAVAM", obrig: true, max: 11, dica: "11 dígitos" },
-    { k: "marca", t: "Marca", obrig: true }, { k: "modelo", t: "Modelo", obrig: true },
-    { k: "ano", t: "Ano", tipo: "number", obrig: true, valor: 2024 },
-    { k: "tipo", t: "Tipo", tipo: "select", obrig: true, opcoes: Object.entries(TIPOS) },
-    { k: "capacidade_tanque_l", t: "Tanque (L)", tipo: "number", obrig: true, passo: "0.1" },
-    { k: "carga_max_kg", t: "Carga máxima (kg)", tipo: "number", obrig: true },
-    { k: "categoria_cnh_exigida", t: "CNH exigida", tipo: "select", obrig: true, opcoes: [["C", "C"], ["D", "D"], ["E", "E"]] },
-    { k: "intervalo_revisao_km", t: "Revisão a cada (km)", tipo: "number", valor: 20000 },
-    { k: "data_aquisicao", t: "Data de aquisição", tipo: "date", obrig: true, valor: hoje() }],
-    async d => { const r = await api("POST", "/api/caminhoes", d); aviso(`Caminhão ${r.placa} cadastrado`); paginas.caminhoes(); });
+      { t: "Odômetro", k: "km_atual", cls: "num", f: v => num(v) + " km" }, { t: "Situação", k: "status", f: v => selo(v.replace("_", " "), st[v]) },
+      colAcoes("caminhao_id")], cs);
+  ligaCrud("caminhoes", cs, paginas.caminhoes, r => `Caminhão ${r.placa} cadastrado`);
 };
 
 paginas.motoristas = async () => {
   const ms = await api("GET", "/api/motoristas");
-  conteudo.innerHTML = cabecalho("Motoristas", `${ms.filter(m => m.ativo).length} ativos de ${ms.length} cadastrados.`, `<button class="btn" id="novo">+ Novo motorista</button>`) +
+  conteudo.innerHTML = cabecalho("Motoristas", `${ms.filter(m => m.ativo).length} ativos de ${ms.length} cadastrados. Motorista com histórico não pode ser excluído: edite e marque como "desligado".`, `<button class="btn" id="novo">+ Novo motorista</button>`) +
     tabela([{ t: "Nome", k: "nome" }, { t: "CPF", k: "cpf", cls: "mono", f: v => v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") },
       { t: "CNH", k: "cnh_numero", cls: "mono" }, { t: "Cat.", k: "cnh_categoria" },
       { t: "Validade da CNH", k: "cnh_validade", f: (v, l) => `${data(v)} ${l.dias_para_vencer_cnh < 0 ? selo("vencida", "vermelho") : l.dias_para_vencer_cnh <= 60 ? selo("vence em " + l.dias_para_vencer_cnh + " dias", "amarelo") : ""}` },
-      { t: "Admissão", k: "data_admissao", f: data }, { t: "Situação", k: "ativo", f: v => v ? selo("ativo", "verde") : selo("desligado", "cinza") }], ms);
-  $("#novo").onclick = () => formulario("Novo motorista", [
-    { k: "nome", t: "Nome completo", obrig: true },
-    { k: "cpf", t: "CPF", obrig: true, max: 11, dica: "Só números; os dígitos verificadores são conferidos pelo banco" },
-    { k: "cnh_numero", t: "Número da CNH", obrig: true, max: 11 },
-    { k: "cnh_categoria", t: "Categoria", tipo: "select", obrig: true, opcoes: [["C", "C"], ["D", "D"], ["E", "E"]] },
-    { k: "cnh_validade", t: "Validade da CNH", tipo: "date", obrig: true },
-    { k: "data_admissao", t: "Admissão", tipo: "date", obrig: true, valor: hoje() }],
-    async d => { const r = await api("POST", "/api/motoristas", d); aviso(`${r.nome} cadastrado`); paginas.motoristas(); });
+      { t: "Admissão", k: "data_admissao", f: data }, { t: "Situação", k: "ativo", f: v => v ? selo("ativo", "verde") : selo("desligado", "cinza") },
+      colAcoes("motorista_id")], ms);
+  ligaCrud("motoristas", ms, paginas.motoristas, r => `${r.nome} cadastrado`);
 };
 
 paginas.viagens = async (filtro = false) => {
   const vs = await api("GET", "/api/viagens?limite=200" + (filtro ? "&em_andamento=true" : ""));
+  const recarregar = () => paginas.viagens(filtro);
   conteudo.innerHTML = cabecalho("Viagens", "Cada viagem registra quem usou qual caminhão e quando. O banco não deixa o mesmo caminhão ou motorista em duas viagens ao mesmo tempo.",
     `<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="filtro" ${filtro ? "checked" : ""}> só em andamento</label><button class="btn" id="novo">+ Nova viagem</button>`) +
     tabela([{ t: "Placa", k: "placa", cls: "mono" }, { t: "Motorista", k: "motorista" }, { t: "Saída", k: "saida", f: dataHora },
       { t: "Chegada", k: "chegada", f: (v, l) => v ? dataHora(v) : `${selo("em andamento", "azul")} <button class="btn pequeno secundario" data-encerrar="${l.viagem_id}" data-km="${l.km_saida}">Encerrar</button>` },
       { t: "Rota", k: "origem", f: (v, l) => `${esc(v)} → ${esc(l.destino)}` },
       { t: "km", k: "km_saida", cls: "num", f: (v, l) => l.km_chegada ? num(l.km_chegada - v) : "—" },
-      { t: "Carga", k: "carga_kg", cls: "num", f: (v, l) => v ? `${num(v)} kg${l.descricao_carga ? " · " + esc(l.descricao_carga) : ""}` : "vazio" }], vs);
+      { t: "Carga", k: "carga_kg", cls: "num", f: (v, l) => v ? `${num(v)} kg${l.descricao_carga ? " · " + esc(l.descricao_carga) : ""}` : "vazio" },
+      colAcoes("viagem_id")], vs);
   $("#filtro").onchange = e => paginas.viagens(e.target.checked);
   conteudo.querySelectorAll("[data-encerrar]").forEach(b => b.onclick = () => formulario("Encerrar viagem", [
     { k: "chegada", t: "Chegada", tipo: "datetime-local", obrig: true, valor: agoraLocal() },
     { k: "km_chegada", t: "Odômetro na chegada (km)", tipo: "number", obrig: true, dica: `Saiu com ${num(b.dataset.km)} km` }],
-    async d => { await api("PATCH", `/api/viagens/${b.dataset.encerrar}/encerrar`, d); aviso("Viagem encerrada"); paginas.viagens(filtro); }, "Encerrar"));
-  $("#novo").onclick = async () => formulario("Nova viagem", [
-    { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…" },
-    { k: "motorista_id", t: "Motorista", tipo: "select", obrig: true, opcoes: await opcoesMotoristas(), vazio: "Escolha…" },
-    { k: "saida", t: "Saída", tipo: "datetime-local", obrig: true, valor: agoraLocal() },
-    { k: "chegada", t: "Chegada", tipo: "datetime-local", dica: "Deixe vazio se a viagem está começando agora" },
-    { k: "km_saida", t: "Odômetro na saída (km)", tipo: "number", obrig: true },
-    { k: "km_chegada", t: "Odômetro na chegada (km)", tipo: "number" },
-    { k: "origem", t: "Origem", obrig: true, valor: "Aracaju" }, { k: "destino", t: "Destino", obrig: true },
-    { k: "carga_kg", t: "Carga (kg)", tipo: "number", valor: 0 }, { k: "descricao_carga", t: "Descrição da carga" }],
-    async d => { await api("POST", "/api/viagens", d); aviso("Viagem registrada"); paginas.viagens(filtro); });
+    async d => { await api("PATCH", `/api/viagens/${b.dataset.encerrar}/encerrar`, d); aviso("Viagem encerrada"); recarregar(); }, "Encerrar"));
+  ligaCrud("viagens", vs, recarregar, () => "Viagem registrada");
 };
 
 paginas.abastecimentos = async () => {
@@ -224,16 +308,9 @@ paginas.abastecimentos = async () => {
     tabela([{ t: "Data", k: "data_hora", f: dataHora }, { t: "Placa", k: "placa", cls: "mono" }, { t: "Motorista", k: "motorista" },
       { t: "Combustível", k: "combustivel", f: v => COMB[v] }, { t: "Litros", k: "litros", cls: "num", f: v => num(v, 2) },
       { t: "R$/L", k: "preco_litro", cls: "num", f: v => num(v, 3) }, { t: "Total", k: "valor_total", cls: "num", f: moeda },
-      { t: "Odômetro", k: "km_odometro", cls: "num", f: v => num(v) + " km" }, { t: "Posto", k: "posto" }], as);
-  $("#novo").onclick = async () => formulario("Novo abastecimento", [
-    { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…" },
-    { k: "motorista_id", t: "Motorista", tipo: "select", obrig: true, opcoes: await opcoesMotoristas(), vazio: "Escolha…" },
-    { k: "data_hora", t: "Data e hora", tipo: "datetime-local", obrig: true, valor: agoraLocal() },
-    { k: "combustivel", t: "Combustível", tipo: "select", obrig: true, opcoes: Object.entries(COMB) },
-    { k: "litros", t: "Litros", tipo: "number", obrig: true, passo: "0.01" },
-    { k: "preco_litro", t: "Preço por litro (R$)", tipo: "number", obrig: true, passo: "0.001" },
-    { k: "km_odometro", t: "Odômetro (km)", tipo: "number", obrig: true }, { k: "posto", t: "Posto", obrig: true }],
-    async d => { await api("POST", "/api/abastecimentos", d); aviso("Abastecimento registrado"); paginas.abastecimentos(); });
+      { t: "Odômetro", k: "km_odometro", cls: "num", f: v => num(v) + " km" }, { t: "Posto", k: "posto" },
+      colAcoes("abastecimento_id")], as);
+  ligaCrud("abastecimentos", as, paginas.abastecimentos, () => "Abastecimento registrado");
 };
 
 paginas.multas = async () => {
@@ -244,27 +321,9 @@ paginas.multas = async () => {
       { t: "Descrição", k: "descricao" }, { t: "Gravidade", k: "gravidade", f: v => selo(GRAV[v][0], GRAV[v][1]) },
       { t: "Valor", k: "valor", cls: "num", f: moeda }, { t: "Pts", k: "pontos", cls: "num" },
       { t: "Condutor", k: "condutor", f: (v, l) => v ? `${esc(v)}${l.condutor_auto ? ' <span class="dica">(automático)</span>' : ""}` : selo("não identificado", "vermelho") },
-      { t: "Prazo", k: "prazo_indicacao", f: data },
-      { t: "Situação", k: "situacao", f: (v, l) => `<select data-multa="${l.multa_id}" aria-label="Situação">${["aberta", "indicada", "paga", "recorrida"].map(s => `<option ${s === v ? "selected" : ""}>${s}</option>`).join("")}</select> ${selo(v, sit[v])}` }], ms);
-  conteudo.querySelectorAll("[data-multa]").forEach(s => s.onchange = async () => {
-    try { await api("PATCH", `/api/multas/${s.dataset.multa}/situacao`, { situacao: s.value }); aviso("Situação atualizada"); }
-    catch (e) { aviso(e.message, true); }
-    paginas.multas();
-  });
-  $("#novo").onclick = async () => formulario("Lançar multa", [
-    { k: "auto_infracao", t: "Auto de infração", obrig: true },
-    { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…" },
-    { k: "data_hora_infracao", t: "Data e hora da infração", tipo: "datetime-local", obrig: true },
-    { k: "motorista_id", t: "Motorista", tipo: "select", opcoes: await opcoesMotoristas(), vazio: "Deixar o banco identificar", dica: "Em branco: o banco procura a viagem" },
-    { k: "enquadramento", t: "Enquadramento", obrig: true, valor: "CTB art. 218, I" }, { k: "descricao", t: "Descrição", obrig: true },
-    { k: "gravidade", t: "Gravidade", tipo: "select", obrig: true, opcoes: Object.entries(GRAV).map(([k, v]) => [k, v[0]]) },
-    { k: "fator", t: "Fator (só gravíssima)", tipo: "number", valor: 1 },
-    { k: "data_notificacao", t: "Data da notificação", tipo: "date", obrig: true, valor: hoje() }],
-    async d => {
-      const r = await api("POST", "/api/multas", d);
-      aviso(r.condutor ? `Multa lançada. Condutor: ${r.condutor}` : "Multa lançada SEM condutor: não havia viagem registrada nesse horário", !r.condutor);
-      paginas.multas();
-    });
+      { t: "Prazo", k: "prazo_indicacao", f: data }, { t: "Situação", k: "situacao", f: v => selo(v, sit[v]) },
+      colAcoes("multa_id")], ms);
+  ligaCrud("multas", ms, paginas.multas, r => r.condutor ? `Multa lançada. Condutor: ${r.condutor}` : "Multa lançada SEM condutor: não havia viagem registrada nesse horário");
 };
 
 paginas.manutencoes = async () => {
@@ -274,20 +333,13 @@ paginas.manutencoes = async () => {
       { t: "Entrada", k: "data_entrada", f: data },
       { t: "Saída", k: "data_saida", f: (v, l) => v ? data(v) : `${selo("na oficina", "vermelho")} <button class="btn pequeno secundario" data-fim="${l.manutencao_id}">Liberar</button>` },
       { t: "Odômetro", k: "km_caminhao", cls: "num", f: v => num(v) + " km" }, { t: "Descrição", k: "descricao" },
-      { t: "Oficina", k: "oficina" }, { t: "Custo", k: "custo", cls: "num", f: moeda }], ms);
+      { t: "Oficina", k: "oficina" }, { t: "Custo", k: "custo", cls: "num", f: moeda },
+      colAcoes("manutencao_id")], ms);
   conteudo.querySelectorAll("[data-fim]").forEach(b => b.onclick = () => formulario("Liberar caminhão da oficina", [
     { k: "data_saida", t: "Data de saída", tipo: "date", obrig: true, valor: hoje() },
     { k: "custo", t: "Custo final (R$)", tipo: "number", obrig: true, passo: "0.01" }],
     async d => { await api("PATCH", `/api/manutencoes/${b.dataset.fim}/encerrar`, d); aviso("Caminhão liberado"); paginas.manutencoes(); }, "Liberar"));
-  $("#novo").onclick = async () => formulario("Nova manutenção", [
-    { k: "caminhao_id", t: "Caminhão", tipo: "select", obrig: true, opcoes: await opcoesCaminhoes(), vazio: "Escolha…" },
-    { k: "tipo", t: "Tipo", tipo: "select", obrig: true, opcoes: [["preventiva", "Preventiva"], ["corretiva", "Corretiva"]] },
-    { k: "data_entrada", t: "Entrada", tipo: "date", obrig: true, valor: hoje() },
-    { k: "data_saida", t: "Saída", tipo: "date", dica: "Em branco: o caminhão continua na oficina" },
-    { k: "km_caminhao", t: "Odômetro (km)", tipo: "number", obrig: true },
-    { k: "descricao", t: "Descrição", obrig: true }, { k: "oficina", t: "Oficina", obrig: true },
-    { k: "custo", t: "Custo (R$)", tipo: "number", passo: "0.01", valor: 0 }],
-    async d => { await api("POST", "/api/manutencoes", d); aviso("Manutenção registrada"); paginas.manutencoes(); });
+  ligaCrud("manutencoes", ms, paginas.manutencoes, () => "Manutenção registrada");
 };
 
 paginas.relatorios = async (aba = "consumo") => {
