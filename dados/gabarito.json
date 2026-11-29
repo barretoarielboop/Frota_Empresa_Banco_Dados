@@ -1,0 +1,24 @@
+{
+  "caminhoes": 40,
+  "motoristas": 70,
+  "viagens": 87764,
+  "viagens_em_andamento": 2,
+  "abastecimentos": 28416,
+  "multas": 877,
+  "manutencoes": 1191,
+  "multas_fora_de_viagem": 50,
+  "placas_consumo_suspeito": [
+    "QMR7S54",
+    "RIM8J92",
+    "TJK9S66"
+  ],
+  "placas_sem_revisao": [
+    "QKX2R76",
+    "QMN8F00",
+    "SGL5C28"
+  ],
+  "motoristas_desligados": [
+    "Manoel Almeida Sobral",
+    "Raimundo Barreto Lima"
+  ]
+}

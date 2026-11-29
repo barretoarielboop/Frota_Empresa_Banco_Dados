@@ -54,7 +54,7 @@ proc: BEGIN
   DECLARE v_placa CHAR(7); DECLARE v_status VARCHAR(20); DECLARE v_cat INT; DECLARE v_cat_txt CHAR(1);
   DECLARE v_carga INT UNSIGNED;
   DECLARE m_nome VARCHAR(100); DECLARE m_cat INT; DECLARE m_cat_txt CHAR(1); DECLARE m_val DATE; DECLARE m_ativo BOOLEAN;
-  DECLARE n INT DEFAULT 0; DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE msg VARCHAR(255);
+  DECLARE f DATETIME DEFAULT NULL; DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE msg VARCHAR(255);
   DECLARE v_fim DATETIME DEFAULT COALESCE(p_chegada, '9999-12-31 23:59:59');
 
   -- trava a linha do caminhão e depois a do motorista (ordem fixa)
@@ -88,20 +88,25 @@ proc: BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
   END IF;
 
-  SELECT COUNT(*) INTO n FROM viagem
-   WHERE caminhao_id = p_cam AND saida < v_fim AND fim > p_saida
-     AND viagem_id <> COALESCE(p_id, 0)
+  -- As viagens já gravadas nunca se sobrepõem; logo, ordenadas pela saída, também
+  -- estão ordenadas pelo fim. Basta conferir a ÚLTIMA viagem que começou antes do
+  -- fim da nova: se ela não invade o período, nenhuma outra invade. Uma única
+  -- busca no índice (caminhao_id, saida, fim), em vez de varrer a agenda inteira.
+  SELECT fim INTO f FROM viagem
+   WHERE caminhao_id = p_cam AND saida < v_fim AND viagem_id <> COALESCE(p_id, 0)
+   ORDER BY saida DESC LIMIT 1
    FOR SHARE;
-  IF n > 0 THEN
+  IF f > p_saida THEN
     SET msg = CONCAT('Caminhão ', v_placa, ' já está em viagem nesse período');
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
   END IF;
 
-  SELECT COUNT(*) INTO n FROM viagem
-   WHERE motorista_id = p_mot AND saida < v_fim AND fim > p_saida
-     AND viagem_id <> COALESCE(p_id, 0)
+  SET f = NULL;
+  SELECT fim INTO f FROM viagem
+   WHERE motorista_id = p_mot AND saida < v_fim AND viagem_id <> COALESCE(p_id, 0)
+   ORDER BY saida DESC LIMIT 1
    FOR SHARE;
-  IF n > 0 THEN
+  IF f > p_saida THEN
     SET msg = CONCAT('O motorista ', m_nome, ' já está em outra viagem nesse período');
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
   END IF;
@@ -179,11 +184,12 @@ END$$
 CREATE TRIGGER trg_multa_bi BEFORE INSERT ON multa FOR EACH ROW
 BEGIN
   IF NEW.motorista_id IS NULL THEN
-    SET NEW.motorista_id = (SELECT v.motorista_id FROM viagem v
-                             WHERE v.caminhao_id = NEW.caminhao_id
-                               AND v.saida <= NEW.data_hora_infracao
-                               AND v.fim   >  NEW.data_hora_infracao
-                             ORDER BY v.saida DESC LIMIT 1);
+    -- a última viagem que saiu até o instante da infração; vale se ainda não tinha chegado
+    SET NEW.motorista_id = (SELECT u.motorista_id FROM
+                             (SELECT v.motorista_id, v.fim FROM viagem v
+                               WHERE v.caminhao_id = NEW.caminhao_id AND v.saida <= NEW.data_hora_infracao
+                               ORDER BY v.saida DESC LIMIT 1) u
+                            WHERE u.fim > NEW.data_hora_infracao);
     SET NEW.condutor_auto = (NEW.motorista_id IS NOT NULL);
   END IF;
 END$$
