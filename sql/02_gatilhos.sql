@@ -48,13 +48,14 @@ END$$
 -- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_valida_viagem(
   IN p_id BIGINT UNSIGNED, IN p_cam INT UNSIGNED, IN p_mot INT UNSIGNED,
-  IN p_saida DATETIME, IN p_chegada DATETIME, IN p_km INT UNSIGNED,
+  IN p_saida DATETIME, IN p_chegada DATETIME, IN p_km INT UNSIGNED, IN p_km_chegada INT UNSIGNED,
   IN p_carga INT UNSIGNED, IN p_insert BOOLEAN)
 proc: BEGIN
   DECLARE v_placa CHAR(7); DECLARE v_status VARCHAR(20); DECLARE v_cat INT; DECLARE v_cat_txt CHAR(1);
   DECLARE v_carga INT UNSIGNED;
   DECLARE m_nome VARCHAR(100); DECLARE m_cat INT; DECLARE m_cat_txt CHAR(1); DECLARE m_val DATE; DECLARE m_ativo BOOLEAN;
-  DECLARE f DATETIME DEFAULT NULL; DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE msg VARCHAR(255);
+  DECLARE f DATETIME DEFAULT NULL; DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE km_prox INT UNSIGNED DEFAULT NULL;
+  DECLARE msg VARCHAR(255);
   DECLARE v_fim DATETIME DEFAULT COALESCE(p_chegada, '9999-12-31 23:59:59');
 
   -- trava a linha do caminhão e depois a do motorista (ordem fixa)
@@ -120,18 +121,29 @@ proc: BEGIN
                      ' km, mas a viagem anterior terminou com ', km_ant, ' km');
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
   END IF;
+
+  -- lançamento retroativo: também não pode ultrapassar o km da viagem SEGUINTE
+  SELECT km_saida INTO km_prox FROM viagem
+   WHERE caminhao_id = p_cam AND saida > p_saida AND viagem_id <> COALESCE(p_id, 0)
+   ORDER BY saida ASC LIMIT 1
+   FOR SHARE;
+  IF km_prox IS NOT NULL AND COALESCE(p_km_chegada, p_km) > km_prox THEN
+    SET msg = CONCAT('Odômetro incoerente no caminhão ', v_placa, ': esta viagem termina com ',
+                     COALESCE(p_km_chegada, p_km), ' km, mas a viagem seguinte já sai com ', km_prox, ' km');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
+  END IF;
 END$$
 
 CREATE TRIGGER trg_viagem_bi BEFORE INSERT ON viagem FOR EACH ROW
 BEGIN
   CALL sp_valida_viagem(NULL, NEW.caminhao_id, NEW.motorista_id, NEW.saida, NEW.chegada,
-                        NEW.km_saida, NEW.carga_kg, TRUE);
+                        NEW.km_saida, NEW.km_chegada, NEW.carga_kg, TRUE);
 END$$
 
 CREATE TRIGGER trg_viagem_bu BEFORE UPDATE ON viagem FOR EACH ROW
 BEGIN
   CALL sp_valida_viagem(OLD.viagem_id, NEW.caminhao_id, NEW.motorista_id, NEW.saida, NEW.chegada,
-                        NEW.km_saida, NEW.carga_kg, FALSE);
+                        NEW.km_saida, NEW.km_chegada, NEW.carga_kg, FALSE);
 END$$
 
 -- ---------------------------------------------------------------------
@@ -142,7 +154,7 @@ CREATE PROCEDURE sp_valida_abastecimento(
   IN p_litros DECIMAL(7,2), IN p_dh DATETIME, IN p_km INT UNSIGNED)
 proc: BEGIN
   DECLARE v_placa CHAR(7); DECLARE v_tanque DECIMAL(6,1);
-  DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE msg VARCHAR(255);
+  DECLARE km_ant INT UNSIGNED DEFAULT NULL; DECLARE km_prox INT UNSIGNED DEFAULT NULL; DECLARE msg VARCHAR(255);
 
   SELECT placa, capacidade_tanque_l INTO v_placa, v_tanque
     FROM caminhao WHERE caminhao_id = p_cam FOR UPDATE;
@@ -162,6 +174,17 @@ proc: BEGIN
    FOR SHARE;
   IF km_ant IS NOT NULL AND p_km < km_ant THEN
     SET msg = CONCAT('Odômetro regressivo no abastecimento do caminhão ', v_placa, ': ', p_km, ' km < ', km_ant, ' km');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
+  END IF;
+
+  -- lançamento retroativo: não pode passar do odômetro do abastecimento SEGUINTE
+  SELECT km_odometro INTO km_prox FROM abastecimento
+   WHERE caminhao_id = p_cam AND data_hora > p_dh AND abastecimento_id <> COALESCE(p_id, 0)
+   ORDER BY data_hora ASC LIMIT 1
+   FOR SHARE;
+  IF km_prox IS NOT NULL AND p_km > km_prox THEN
+    SET msg = CONCAT('Odômetro incoerente no abastecimento do caminhão ', v_placa, ': ', p_km,
+                     ' km, mas o abastecimento seguinte registra ', km_prox, ' km');
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
   END IF;
 END$$

@@ -263,7 +263,7 @@ def _preco(rng, dh):
     return round(5.89 * (1 + 0.003 * meses) * rng.uniform(0.97, 1.03), 3)
 
 
-def carregar(conn, d: dict, verbose: bool = True, lote: int = 2000) -> dict:
+def carregar(conn, d: dict, verbose: bool = True, lote: int = 2000, salvar_gabarito: bool = True) -> dict:
     """Insere tudo no banco aberto em `conn`, com os gatilhos ativos. Retorna as contagens."""
     def em_lotes(sql, linhas):
         with conn.cursor() as cur:
@@ -306,8 +306,9 @@ def carregar(conn, d: dict, verbose: bool = True, lote: int = 2000) -> dict:
         cur.fetchall()
     conn.commit()
     gab = d["gabarito"]
-    Path(__file__).with_name("gabarito.json").write_text(json.dumps(gab, indent=2, ensure_ascii=False, default=str),
-                                                         encoding="utf-8")
+    if salvar_gabarito:
+        Path(__file__).with_name("gabarito.json").write_text(json.dumps(gab, indent=2, ensure_ascii=False, default=str),
+                                                             encoding="utf-8")
     if verbose:
         print(json.dumps(gab, indent=2, ensure_ascii=False))
     return {k: gab[k] for k in ("caminhoes", "motoristas", "viagens", "abastecimentos", "multas", "manutencoes")}

@@ -44,7 +44,8 @@ SELECT mu.multa_id, mu.auto_infracao, c.placa, mu.data_hora_infracao, mu.descric
 CREATE VIEW vw_consumo AS
 WITH ab AS (
   SELECT caminhao_id, data_hora, litros,
-         km_odometro - LAG(km_odometro) OVER (PARTITION BY caminhao_id ORDER BY data_hora) AS km_trecho
+         -- SIGNED: evita erro de subtração sem sinal se algum dia houver odômetro fora de ordem
+         CAST(km_odometro AS SIGNED) - LAG(CAST(km_odometro AS SIGNED)) OVER (PARTITION BY caminhao_id ORDER BY data_hora) AS km_trecho
     FROM abastecimento WHERE combustivel <> 'arla32'
 ), per AS (
   SELECT caminhao_id,

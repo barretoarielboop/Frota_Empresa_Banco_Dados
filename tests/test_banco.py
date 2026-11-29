@@ -182,3 +182,24 @@ def test_concorrencia_mesmo_caminhao_um_sucesso(banco):
         cur.execute("DELETE FROM viagem WHERE caminhao_id=3 AND saida='2026-12-01 08:00'")
     c.close()
     assert resultados.count("ok") == 1 and n == 1
+
+
+# ---------------------------------------------------------------- lançamentos retroativos (achados pelo robô)
+def test_viagem_retroativa_nao_pode_passar_do_km_da_seguinte(conn):
+    # já existe viagem 10/11 08:00 saindo com 1000 km; uma viagem lançada antes (09/11) não pode chegar com 1100 km
+    e = erro(conn, V, (1, 4, "2026-11-09 08:00", "2026-11-09 12:00", 900, 1100, 0))
+    assert e is not None and e[0] == 1644 and "odômetro" in e[1].lower()
+
+def test_viagem_retroativa_coerente_aceita(conn):
+    assert erro(conn, V, (1, 4, "2026-11-09 08:00", "2026-11-09 12:00", 800, 990, 0)) is None
+
+def test_abastecimento_retroativo_nao_pode_passar_do_km_do_seguinte(conn):
+    with conn.cursor() as c:
+        c.execute(A, (2, 2, "2026-11-11 15:00", "diesel_s10", 100, 6.0, 5000))
+    e = erro(conn, A, (2, 2, "2026-11-11 09:00", "diesel_s10", 100, 6.0, 5200))
+    assert e is not None and e[0] == 1644 and "odômetro" in e[1].lower()
+
+def test_relatorio_de_consumo_nao_quebra(conn):
+    with conn.cursor() as c:
+        c.execute("SELECT COUNT(*) n FROM vw_consumo")
+        assert c.fetchone()["n"] >= 0
