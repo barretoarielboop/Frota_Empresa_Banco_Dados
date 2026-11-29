@@ -4,7 +4,7 @@ Sistema para uma transportadora controlar **viagens, abastecimentos, multas e ma
 caminhões, com as regras garantidas pelo próprio **MySQL 8**, uma **API em Python (FastAPI)**, um
 **front-end web** e um **robô de testes** que estressa o banco e dá uma nota de 0 a 100.
 
-Artigo (modelo SBC): `artigo/Artigo_Frota_Caminhoes_Tema28.docx` · Diagrama: `docs/diagrama/der.png`
+Diagrama do banco: `docs/diagrama/der.png`
 
 ## O problema
 
@@ -129,7 +129,6 @@ static/         front-end (HTML, CSS, JS puros)
 tests/          pytest
 evidencias/     relatórios do robô, capturas de tela, achados
 docs/           diagrama ER, projeto e plano
-artigo/         gerador do artigo SBC e o .docx
 ```
 
 Todos os dados são fictícios (nomes, CPFs válidos pelo algoritmo, placas).
