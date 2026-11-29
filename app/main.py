@@ -1,7 +1,7 @@
 """
 API do Sistema de Gestão de Frota de Caminhões.
 
-Rodar (na pasta do projeto):   uvicorn app.main:app --reload
+Rodar (na pasta do projeto):   py -m uvicorn app.main:app      (Linux/Mac: python3 -m uvicorn app.main:app)
 Abrir no navegador:            http://localhost:8000
 Documentação automática:       http://localhost:8000/docs
 """

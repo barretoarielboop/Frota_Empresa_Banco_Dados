@@ -2,9 +2,10 @@
 Cria (ou recria) o banco da frota no MySQL.
 
 Uso:
-    python scripts/criar_banco.py              # cria o banco 'frota' com dados de exemplo
-    python scripts/criar_banco.py --sem-dados  # só a estrutura
-    python scripts/criar_banco.py --banco outro_nome
+    py scripts/criar_banco.py              # cria o banco 'frota' com dados de exemplo
+    py scripts/criar_banco.py --sem-dados  # só a estrutura
+    py scripts/criar_banco.py --banco outro_nome
+(No Linux/Mac, troque "py" por "python3".)
 
 ATENÇÃO: apaga o banco indicado se ele já existir.
 """
