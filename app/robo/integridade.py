@@ -115,7 +115,7 @@ def _casos(i):
           (MUL, ("RB0011", T1, "2026-12-10 12:00", "leve", 1, "2026-12-15", "aberta"))], ("ok", "Carlos Robô"),
          ("SELECT mo.nome FROM multa mu JOIN motorista mo USING (motorista_id) WHERE mu.auto_infracao='RB0011'", None)),
         ("Multas", "Infração fora de viagem fica sem condutor (alerta)",
-         [(MUL, ("RB0012", T1, "2026-12-10 23:00", "grave", 1, "2026-12-15", "aberta"))], ("ok", "None"),
+         [(MUL, ("RB0012", T1, "2026-12-10 23:00", "grave", 1, "2026-12-15", "aberta"))], ("ok", "NULL"),
          ("SELECT motorista_id FROM multa WHERE auto_infracao='RB0012'", None)),
         ("Multas", "Gravíssima com fator 3: R$ 880,41 e 7 pontos",
          [(MUL, ("RB0013", T1, "2026-12-10 09:00", "gravissima", 3, "2026-12-15", "aberta"))], ("ok", "880.41/7"),
@@ -143,7 +143,8 @@ def executar(rng: random.Random) -> dict:
                     if valor_sql:
                         cur.execute(*valor_sql) if valor_sql[1] else cur.execute(valor_sql[0])
                         linha = cur.fetchone()
-                        obtido = ("ok", str(list(linha.values())[0]) if linha else None)
+                        valor = list(linha.values())[0] if linha else None
+                        obtido = ("ok", "NULL" if valor is None else str(valor))
                 except pymysql.MySQLError as e:
                     obtido, msg = ("erro", e.args[0]), str(e.args[1]) if len(e.args) > 1 else ""
                 finally:

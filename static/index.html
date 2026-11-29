@@ -1,1 +1,43 @@
-<!doctype html><title>Frota</title>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransSergipe · Gestão de Frota</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="lateral" aria-label="Menu principal">
+      <div class="marca">
+        <svg viewBox="0 0 40 24" aria-hidden="true"><rect x="1" y="4" width="24" height="13" rx="2"/><path d="M25 8h7l5 5v4H25z"/><circle cx="8" cy="19" r="3"/><circle cx="31" cy="19" r="3"/></svg>
+        <div><strong>TransSergipe</strong><span>Gestão de Frota</span></div>
+      </div>
+      <nav>
+        <a href="#painel" data-pagina="painel">Painel</a>
+        <a href="#caminhoes" data-pagina="caminhoes">Caminhões</a>
+        <a href="#motoristas" data-pagina="motoristas">Motoristas</a>
+        <a href="#viagens" data-pagina="viagens">Viagens</a>
+        <a href="#abastecimentos" data-pagina="abastecimentos">Abastecimentos</a>
+        <a href="#multas" data-pagina="multas">Multas</a>
+        <a href="#manutencoes" data-pagina="manutencoes">Manutenções</a>
+        <a href="#relatorios" data-pagina="relatorios">Relatórios</a>
+        <a href="#robo" data-pagina="robo" class="robo-link">Robô de Testes</a>
+      </nav>
+      <p class="rodape-lateral">Tema 28 · Banco de Dados<br>MySQL 8 · FastAPI</p>
+    </aside>
+    <main id="conteudo" tabindex="-1"></main>
+  </div>
+
+  <dialog id="dialogo">
+    <form method="dialog" id="form-dialogo" novalidate>
+      <header><h2 id="dialogo-titulo"></h2><button type="button" class="fechar" aria-label="Fechar" data-fechar>×</button></header>
+      <div id="dialogo-corpo" class="grade-form"></div>
+      <p id="dialogo-erro" class="erro-form" role="alert" hidden></p>
+      <footer><button type="button" class="btn secundario" data-fechar>Cancelar</button><button class="btn" id="dialogo-ok">Salvar</button></footer>
+    </form>
+  </dialog>
+  <div id="aviso" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
